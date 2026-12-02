@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://filipomor-backend-1081051154518.southamerica-east1.run.app http://localhost:8080 https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Corretor de grades — filipomor.com</title>
+<link rel="icon" href="/assets/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de trabalho do professor, sóbria e rápida, como a própria folha de respostas.
+   IDEA: a página se comporta como a grade impressa: quadros com os quatro quadrados pretos nos cantos.
+   PICTURE: a folha endireitada com as bolhas pintadas, ao lado das linhas de resposta tocáveis.
+   COLOUR and TYPE: paleta Paper/Ink/Teal do site; Silkscreen nos títulos, Source Serif 4 no texto.
+   LAYOUT: abas no topo; captura primeiro; conferência em duas colunas no computador e empilhada no celular. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F1F4EF,#0f1513);--paper:light-dark(#ffffff,#18201d);--ink:light-dark(#10181C,#E9EEE8);
+  --mute:light-dark(#5d635b,#a4aaa2);--line:light-dark(#d3d9cf,#2c3632);--soft:light-dark(#E7ECE3,#212a27);
+  --teal:light-dark(#1C5C4F,#5cc2ad);--on-teal:light-dark(#ffffff,#0b1a16);
+  --ok:light-dark(#2b7a44,#6cc98b);--ok-bg:light-dark(#e3f2e7,#173222);
+  --bad:light-dark(#b3372e,#f08376);--bad-bg:light-dark(#fbe6e3,#3a1c19);
+  --warn:light-dark(#9a5b00,#f0b84a);--warn-bg:light-dark(#fff1cf,#3a2f12);
+  --sq:light-dark(#10181C,#E9EEE8)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.5 "Source Serif 4",Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:Silkscreen,"Source Serif 4",monospace;font-weight:400;letter-spacing:.04em;margin:0;line-height:1.1}
+h1{font-size:clamp(20px,3.2vw,28px)}h3{font-size:14px;color:var(--teal);margin:28px 0 10px}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--teal)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px) 64px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px 0 14px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}.brand i{width:16px;height:16px;background:var(--sq);display:block}
+.brand i+i{width:8px;height:8px;margin-left:-6px}
+.right{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.who{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:10px}
+.tabs button{border:0;background:none;padding:9px 14px;border-radius:7px;cursor:pointer;font-weight:600;min-height:40px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px #0002}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px;margin-left:4px}
+.frame{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:clamp(20px,3.5vw,40px)}
+.frame::before{content:"";position:absolute;inset:8px;pointer-events:none;
+  background:linear-gradient(var(--sq),var(--sq)) 0 0/12px 12px no-repeat,linear-gradient(var(--sq),var(--sq)) 100% 0/12px 12px no-repeat,
+  linear-gradient(var(--sq),var(--sq)) 0 100%/12px 12px no-repeat,linear-gradient(var(--sq),var(--sq)) 100% 100%/12px 12px no-repeat}
+.lead{font-size:clamp(20px,2.6vw,26px);font-weight:600;line-height:1.25;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 20px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--ink);background:var(--paper);cursor:pointer;font-weight:600;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.tabs button:focus-visible,.opt:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,.sheet:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:var(--on-teal)}
+.btn.big{min-height:60px;padding:14px 24px;font-size:18px}
+.btn.small{min-height:40px;padding:6px 14px;font-size:15px}
+.btn.ghost{border-color:transparent;background:none}.btn.danger{color:var(--bad)}.btn.ghost.danger:hover{background:var(--bad-bg)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn input{display:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:20px}
+select,input[type=text],input[type=password],input[type=datetime-local]{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);padding:8px 10px;font-size:16px;max-width:100%}
+.hint{color:var(--mute);font-size:15px;margin:12px 0 0}
+.note{border-left:4px solid var(--warn);background:var(--warn-bg);padding:10px 14px;border-radius:0 6px 6px 0;margin:16px 0 0}
+.prog{margin-top:18px}.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+.sheets{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer;width:100%;text-align:left}
+.sheet b{font-variant-numeric:tabular-nums;font-size:17px}.sheet small{color:var(--mute);grid-column:1}
+.sheet .n{grid-row:1/3;grid-column:2;text-align:right;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet.err{cursor:default;border-color:var(--bad);background:var(--bad-bg)}
+.chip{display:inline-block;padding:1px 9px;border-radius:12px;font-size:13px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.done{background:var(--soft);color:var(--teal)}.chip.bad{background:var(--bad-bg);color:var(--bad)}
+/* login */
+.login{max-width:460px;margin:24px auto 0}
+.login form{display:grid;gap:4px}
+#ts-login{min-height:70px;margin:10px 0 14px}
+/* conferência */
+.rv-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;margin-bottom:16px}
+.rv-bar .t{min-width:0}.rv-bar .t b{display:block;font-size:18px;overflow-wrap:anywhere}.rv-bar .t span{color:var(--mute);font-size:14px}
+.rv-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.score{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.nota{font-size:clamp(44px,7vw,60px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.score .of{color:var(--mute);font-size:15px;line-height:1.3}
+.field{display:grid;gap:4px;margin-bottom:14px}.field label{font-weight:600;font-size:14px}
+#rv-mat{font-size:20px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.field small{color:var(--mute);font-size:14px}.field.warn input,.field.warn select{border-color:var(--warn);background:var(--warn-bg)}
+.field.warn small{color:var(--warn)}
+.fig{position:relative;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.fig canvas{display:block;width:100%;height:auto}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) 28px;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--paper);border:1px solid var(--line)}
+.item.review{background:var(--warn-bg);border-color:var(--warn)}
+.item .num{font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+.item .why{grid-column:2/4;font-size:13px;color:var(--warn);margin-top:-2px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opt{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--mute);background:var(--paper);font-weight:700;cursor:pointer;position:relative;padding:0}
+.opt.gab::after{content:"";position:absolute;left:50%;bottom:-6px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:var(--teal)}
+.opt.sel{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.opt.sel.right{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0c1b12)}.opt.sel.wrong{background:var(--bad);border-color:var(--bad);color:light-dark(#fff,#2a0d0a)}
+.item .mk{font-size:20px;font-weight:700;text-align:center}.mk.right{color:var(--ok)}.mk.wrong{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:10px 0 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.rv-actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:14px 0;margin-top:16px;background:linear-gradient(transparent,var(--bg) 30%)}
+/* resultados */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.stat b{display:block;font-size:28px;font-variant-numeric:tabular-nums;line-height:1.1}.stat span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--mute);font-weight:600}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.mat{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.dup{color:var(--bad);font-size:13px;display:block}
+.empty{color:var(--mute);padding:24px 0}
+/* provas */
+.exams{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.exam{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.exam .h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between}
+.exam .h b{font-size:18px;overflow-wrap:anywhere}.exam .meta{color:var(--mute);font-size:15px}
+.lib{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+.lib+.lib{border-top:0;padding-top:0;margin-top:8px}
+.lib label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.gabgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-top:10px}
+.gabgrid label{display:flex;align-items:center;gap:6px;font-weight:600;font-variant-numeric:tabular-nums}
+.gabgrid select{min-height:40px;padding:4px 6px;flex:1}
+details summary{cursor:pointer;font-weight:600;color:var(--teal);min-height:40px;display:flex;align-items:center}
+.modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:20px;z-index:20}
+.modal .box{background:var(--paper);border-radius:10px;padding:22px;max-width:440px;width:100%}
+.modal .btns{justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:8px;max-width:min(92vw,560px);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(max-width:820px){.rv-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{padding-top:12px}.right{width:100%}.tabs{width:100%}.tabs button{flex:1;padding:9px 6px}.btn.big{width:100%}
+  .rv-bar{grid-template-columns:auto auto}.rv-bar .t{grid-column:1/-1;grid-row:2}.rv-bar #rv-del{justify-self:end}
+  table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:14px}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}
+  .stack td.num{text-align:start}.rv-actions .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/" aria-label="filipomor.com — página inicial"><i></i><i></i><h1>Corretor de grades</h1></a>
+  <div class="right">
+    <nav class="tabs" role="tablist" aria-label="Seções" id="tabs" hidden>
+      <button role="tab" id="t-corrigir" data-view="corrigir">Corrigir</button>
+      <button role="tab" id="t-resultados" data-view="resultados">Resultados<span class="badge" id="pend" hidden></span></button>
+      <button role="tab" id="t-provas" data-view="provas">Provas</button>
+    </nav>
+    <div class="who" id="who" hidden><span id="who-nome"></span><button class="btn small ghost" id="sair">Sair</button></div>
+  </div>
+</header>
+
+<p class="note" id="store-warn" hidden>Este navegador não está guardando dados nesta página. As notas somem ao fechar: baixe a planilha antes de sair.</p>
+
+<main>
+<section id="v-login" class="view" hidden>
+  <div class="frame login">
+    <p class="lead">Entrar no corretor</p>
+    <p class="sub">Acesso restrito ao professor. O login vale por 7 dias neste aparelho.</p>
+    <form id="f-login" novalidate>
+      <div class="field"><label for="l-usuario">Usuário ou e-mail</label><input type="text" id="l-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <div class="field"><label for="l-senha">Senha</label><input type="password" id="l-senha" autocomplete="current-password" required></div>
+      <div id="ts-login" aria-label="Verificação de segurança"></div>
+      <button class="btn primary" type="submit" id="l-entrar" disabled>Entrar</button>
+      <p class="hint" id="l-msg" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<section id="v-corrigir" class="view" hidden>
+  <div class="frame">
+    <p class="lead">Fotografe a folha inteira, com os quatro quadrados pretos dos cantos à vista.</p>
+    <p class="sub">A leitura acontece neste aparelho. As fotos não são enviadas ao servidor.</p>
+    <div class="btns">
+      <label class="btn primary big"><input type="file" accept="image/*" capture="environment" id="in-cam">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotografar folha</label>
+      <label class="btn big"><input type="file" accept="image/*" multiple id="in-files">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="1"/><path d="M7 3h14v14"/><path d="M3 16l4-4 4 4 3-3 3 3"/></svg>Escolher imagens</label>
+    </div>
+    <div class="row"><label for="sel-exam"><b>Prova</b></label><select id="sel-exam"></select></div>
+    <p class="hint" id="cap-hint"></p>
+    <div class="prog" id="prog" hidden><div class="bar"><i id="prog-bar"></i></div><p class="hint" id="prog-txt"></p></div>
+  </div>
+  <h3>Lidas agora</h3>
+  <ul class="sheets" id="recent"></ul>
+  <p class="empty" id="recent-empty">Nenhuma folha lida nesta sessão. No computador, você também pode arrastar as fotos para esta página.</p>
+</section>
+
+<section id="v-review" class="view" hidden>
+  <div class="rv-bar">
+    <button class="btn ghost" id="rv-back">← Voltar</button>
+    <div class="t"><b id="rv-title"></b><span id="rv-meta"></span></div>
+    <button class="btn ghost danger" id="rv-del">Excluir folha</button>
+  </div>
+  <div class="rv-grid">
+    <div>
+      <div class="score"><div class="nota" id="rv-nota"></div><div class="of"><div id="rv-total"></div><div id="rv-acertos"></div></div><span class="chip" id="rv-chip"></span></div>
+      <div class="field" id="f-mat"><label for="rv-mat">Matrícula</label><input type="text" id="rv-mat" inputmode="numeric" autocomplete="off" spellcheck="false"><small id="rv-mat-msg"></small></div>
+      <div class="field" id="f-exam"><label for="rv-exam">Prova</label><select id="rv-exam"></select><small id="rv-exam-msg"></small></div>
+      <div class="fig"><canvas id="rv-canvas" aria-label="Folha endireitada com as marcas lidas"></canvas></div>
+      <div class="legend"><span style="--c:var(--ok)">marcada e certa</span><span style="--c:var(--bad)">marcada e errada</span><span style="--c:var(--teal)">resposta do gabarito</span><span style="--c:var(--warn)">conferir</span></div>
+    </div>
+    <div>
+      <p class="hint" style="margin:0 0 10px">Toque numa letra para trocar a resposta; toque de novo para deixar em branco. O traço verde marca a resposta do gabarito.</p>
+      <ol class="items" id="rv-items"></ol>
+    </div>
+  </div>
+  <div class="rv-actions"><button class="btn" id="rv-next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Confirmar e próxima</button><button class="btn primary" id="rv-ok">Confirmar</button></div>
+</section>
+
+<section id="v-resultados" class="view" hidden>
+  <div class="row" style="margin-top:0"><label for="res-group"><b>Turma e data</b></label><select id="res-group"></select></div>
+  <div class="stats" id="res-stats"></div>
+  <div class="btns" id="res-actions">
+    <button class="btn primary" id="res-csv">Baixar planilha (CSV)</button>
+    <button class="btn" id="res-copy">Copiar tabela</button>
+    <button class="btn ghost danger" id="res-clear">Excluir resultados desta turma</button>
+  </div>
+  <div style="margin-top:16px"><table class="stack res"><thead><tr><th>Matrícula</th><th>Prova</th><th class="num">Acertos</th><th class="num">Nota</th><th>Situação</th></tr></thead><tbody id="res-body"></tbody></table></div>
+  <p class="empty" id="res-empty">Ainda não há resultados neste aparelho. Corrija algumas folhas na aba Corrigir.</p>
+</section>
+
+<section id="v-provas" class="view" hidden>
+  <div class="frame">
+    <p class="lead">Provas no servidor</p>
+    <p class="sub">Envie o JSON de coordenadas de cada prova uma vez: ele fica no servidor e aparece em qualquer aparelho em que você entrar. Os alunos só veem o gabarito depois do horário de liberação.</p>
+    <div class="btns"><label class="btn primary"><input type="file" accept=".json,application/json" multiple id="in-json">Enviar JSON</label><button class="btn" id="bt-sync">Atualizar lista</button></div>
+  </div>
+  <ul class="exams" id="exam-list"></ul>
+  <p class="empty" id="exam-empty">Nenhuma prova no servidor ainda.</p>
+  <h3>Cópia das notas</h3>
+  <p class="hint" style="margin-top:0">As notas lidas ficam só neste aparelho. A cópia guarda essas notas num arquivo, para levar a outro aparelho ou restaurar depois. As fotos não vão junto.</p>
+  <div class="btns" style="margin-top:12px"><button class="btn" id="bk-save">Baixar cópia (.json)</button><label class="btn"><input type="file" accept=".json,application/json" id="in-bk">Restaurar cópia</label></div>
+</section>
+</main>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-msg"><div class="box"><p id="modal-msg"></p><div class="btns"><button class="btn" id="modal-no">Cancelar</button><button class="btn primary" id="modal-yes">Confirmar</button></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="work" hidden></canvas>
+
+<script src="/js/api.js"></script>
+<script src="/gabaritos/vendor/jsQR.js"></script>
+<script src="/gabaritos/corretor/omr-core.js"></script>
+<script src="/gabaritos/corretor/corretor.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</body>
+</html>

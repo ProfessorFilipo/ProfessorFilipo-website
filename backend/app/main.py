@@ -14,6 +14,7 @@ from slowapi import _rate_limit_exceeded_handler
 from app.core.config import settings
 from app.core.limiter import limiter
 from app.routers import health, pages, counter, contact, autoavaliacao
+from app.gabaritos import router as gabaritos_router
 
 app = FastAPI(
     title="filipomor.com API",
@@ -39,6 +40,7 @@ app.include_router(pages.router)
 app.include_router(counter.router)
 app.include_router(contact.router)
 app.include_router(autoavaliacao.router)
+app.include_router(gabaritos_router)
 
 
 @app.get("/")

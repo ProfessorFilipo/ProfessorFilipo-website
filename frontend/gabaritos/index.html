@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gabarito da prova — filipomor.com</title>
+<meta name="description" content="Gabarito da prova, publicado depois do término.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://filipomor-backend-1081051154518.southamerica-east1.run.app http://localhost:8080 https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<link rel="icon" href="/assets/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  .gab-box{border:1px solid var(--line);border-radius:4px;background:#fff;padding:22px 24px;max-width:640px}
+  .gab-box p{margin:0 0 12px}
+  .gab-box p:last-child{margin-bottom:0}
+  .gab-estado{font-size:17px;line-height:1.6}
+  .gab-estado.ok{border-left:4px solid var(--teal)}
+  .gab-estado.espera{border-left:4px solid var(--amber)}
+  .gab-estado.erro{border-left:4px solid #B3372E}
+  .gab-tabela{border-collapse:collapse;margin-top:18px;min-width:260px}
+  .gab-tabela th,.gab-tabela td{padding:9px 16px;border-bottom:1px solid var(--line);text-align:left}
+  .gab-tabela th{font-family:var(--pixel);font-size:10px;color:var(--stone);font-weight:400}
+  .gab-tabela td.q{font-family:var(--pixel);font-size:12px}
+  .gab-tabela td.r{font-family:var(--pixel);font-size:15px;font-weight:700;color:var(--teal-deep)}
+  .gab-tabela td.anulada{font-family:var(--serif);font-size:15px;font-weight:600;color:#8A4B00}
+  #ts{margin:18px 0 6px;min-height:70px}
+  .gab-meta{font-family:var(--pixel);font-size:10px;color:var(--stone);margin:14px 0 0}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+  <header class="site-header">
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="/sobre">SOBRE</a>
+      <a href="/pesquisa">PESQUISA</a>
+      <a href="/ensino">ENSINO</a>
+      <a href="/ferramentas">FERRAMENTAS</a>
+      <a href="/blog">BLOG</a>
+      <a href="/contato">CONTATO</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <a href="/" class="site-logo" aria-label="Filipo Novo Mór — página inicial">
+        <img src="/assets/logo-photo.jpg" alt="Foto de Filipo com seu gato, o Alemão">
+      </a>
+    </div>
+  </header>
+
+  <div class="page-hero">
+    <p class="breadcrumb"><a href="/">INÍCIO</a><span class="sep">/</span>GABARITO</p>
+    <h1>Gabarito da prova</h1>
+    <p id="contexto">O gabarito é publicado aqui depois do término da prova.</p>
+  </div>
+
+  <main class="content">
+    <div class="gab-box gab-estado" id="estado" role="status" aria-live="polite">
+      <p>Confirmando que você não é um robô…</p>
+    </div>
+    <div id="ts" aria-label="Verificação de segurança"></div>
+    <p class="gab-meta" id="prova-id"></p>
+    <table class="gab-tabela" id="tabela" hidden>
+      <thead><tr><th>QUESTÃO</th><th>RESPOSTA</th></tr></thead>
+      <tbody id="tabela-corpo"></tbody>
+    </table>
+    <div class="link-row" style="margin-top:22px;">
+      <button type="button" class="btn" id="de-novo" hidden>VERIFICAR DE NOVO</button>
+    </div>
+  </main>
+
+<script src="/js/api.js"></script>
+<script src="/gabaritos/aluno.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</body>
+</html>
