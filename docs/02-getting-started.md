@@ -116,6 +116,33 @@ Visit `http://localhost:8080/health` — you should see
 `{"status":"ok","database":"reachable"}`. If `database` doesn't say
 `reachable`, double-check `DATABASE_URL` in your `.env`.
 
+#### Windows: WeasyPrint system libraries
+
+The self-assessment PDF report (`app/services/relatorio_pdf.py`) uses
+WeasyPrint, which needs the Pango/GLib system libraries. `pip` does not
+install them on Windows, so without them the backend fails at startup with
+"WeasyPrint could not import some external libraries".
+
+1. Install [MSYS2](https://www.msys2.org/) with the default options
+   (`C:\msys64`, or the same folder on another drive).
+2. Open the **MSYS2 UCRT64** shell and run
+   `pacman -S mingw-w64-ucrt-x86_64-pango`.
+3. Start the backend with the helper script, from the repository root:
+
+   ```powershell
+   .\scripts\dev-backend.ps1
+   ```
+
+The script changes `PATH` only for that terminal: it puts the project's
+`.venv` first and MSYS2's `ucrt64\bin` second, sets
+`WEASYPRINT_DLL_DIRECTORIES`, and runs uvicorn from `backend/`. Don't add
+MSYS2 to the global `PATH`: it ships its own `python.exe`, which would
+shadow other Python installs. Programs that bundle their own GTK DLLs
+(gnuplot, for example) cause `error 0x7e` or `0x7f` when they come first in
+`PATH`, which is why the script controls the order. If MSYS2 is installed
+somewhere other than `C:\msys64` or `D:\msys64`, set `MSYS2_UCRT_BIN` to its
+`ucrt64\bin` folder.
+
 ## Setting up the frontend
 
 No setup is required. The `frontend/` folder is plain static files — open
