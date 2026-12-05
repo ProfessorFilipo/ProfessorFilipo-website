@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help the Cat — Jogo do Algoritmo de Dijkstra | Filipo Novo Mór</title>
+<meta name="description" content="Jogo didático em pixel art sobre o algoritmo de Dijkstra: ajude o gatinho a chegar à comida pelo caminho mínimo e acompanhe o algoritmo passo a passo.">
+<!-- SEO:START -->
+<link rel="canonical" href="https://filipomor.com/help-the-cat">
+<meta property="og:site_name" content="Filipo Novo Mór">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Help the Cat — Jogo do Algoritmo de Dijkstra | Filipo Novo Mór">
+<meta property="og:description" content="Jogo didático em pixel art sobre o algoritmo de Dijkstra: ajude o gatinho a chegar à comida pelo caminho mínimo e acompanhe o algoritmo passo a passo.">
+<meta property="og:url" content="https://filipomor.com/help-the-cat">
+<meta property="og:image" content="https://filipomor.com/assets/logo-photo.jpg">
+<meta property="og:image:alt" content="Filipo Novo Mór">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Help the Cat — Jogo do Algoritmo de Dijkstra | Filipo Novo Mór">
+<meta name="twitter:description" content="Jogo didático em pixel art sobre o algoritmo de Dijkstra: ajude o gatinho a chegar à comida pelo caminho mínimo e acompanhe o algoritmo passo a passo.">
+<meta name="twitter:image" content="https://filipomor.com/assets/logo-photo.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://filipomor.com/#website","url":"https://filipomor.com/","name":"Filipo Novo Mór","inLanguage":"pt-BR","publisher":{"@id":"https://filipomor.com/#person"}},{"@type":"Person","@id":"https://filipomor.com/#person","name":"Filipo Novo Mór","url":"https://filipomor.com/","image":"https://filipomor.com/assets/logo-photo.jpg"},{"@type":"WebPage","@id":"https://filipomor.com/help-the-cat#webpage","url":"https://filipomor.com/help-the-cat","name":"Help the Cat — Jogo do Algoritmo de Dijkstra | Filipo Novo Mór","description":"Jogo didático em pixel art sobre o algoritmo de Dijkstra: ajude o gatinho a chegar à comida pelo caminho mínimo e acompanhe o algoritmo passo a passo.","inLanguage":"pt-BR","isPartOf":{"@id":"https://filipomor.com/#website"},"about":{"@id":"https://filipomor.com/#person"}},{"@type":"BreadcrumbList","@id":"https://filipomor.com/help-the-cat#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://filipomor.com/"},{"@type":"ListItem","position":2,"name":"Ferramentas","item":"https://filipomor.com/ferramentas"},{"@type":"ListItem","position":3,"name":"Help the Cat","item":"https://filipomor.com/help-the-cat"}]}]}</script>
+<!-- SEO:END -->
+<link rel="icon" href="/assets/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #F1F4EF; color: #10181C; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  canvas { display: block; image-rendering: pixelated; border: 2px solid #10181C; cursor: pointer; touch-action: manipulation; }
+  footer { font-family: Silkscreen, monospace; font-size: 11px; color: #8A8677; letter-spacing: .5px; text-align: center; padding: 0 8px; }
+  footer a { color: #8A8677; text-decoration: none; }
+  footer a:hover, footer a:focus { color: #10181C; text-decoration: underline; }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Jogo Help the Cat: ajude o gatinho a chegar à comida pelo caminho mínimo"></canvas>
+<footer><a href="/ferramentas">← FERRAMENTAS</a> · HELP THE CAT · ALGORITMO DE DIJKSTRA · <a href="/estruturas-dados">ESTRUTURAS DE DADOS</a> · <a href="/">FILIPOMOR.COM</a></footer>
+<script>
+'use strict';
+/* =====================================================================
+   HELP THE CAT — jogo didático sobre o algoritmo de Dijkstra
+   Prof. Filipo Novo Mór · Estruturas de Dados
+   100% JavaScript, sem bibliotecas: Canvas 2D (desenho) e Web Audio (som).
+   Abra com ?mapa=NUMERO para carregar sempre o mesmo mapa.
+   ===================================================================== */
+
+/* ---------- Paleta do manual de identidade visual ---------- */
+const PAL = { K:'#10181C', P:'#F1F4EF', p:'#E7ECE3', T:'#2E8B79', D:'#1C5C4F', A:'#E8871E', R:'#3B4FE0', S:'#8A8677' };
+const THEMES = {
+  teal:  { base:'#2E8B79', tuft:'#1C5C4F', dirt:'#E7ECE3' },   /* cores do manual   */
+  campo: { base:'#8FBF7A', tuft:'#6FA35E', dirt:'#E7DDC3' }    /* verde de fazenda  */
+};
+
+/* ---------- Sprites 16x16 (cada letra é uma cor da paleta; '.' é transparente) ---------- */
+const S = {};
+S.CAT=["................","..K..........K..","..KAK......KAK..","..KAAKKKKKKAAK..","..KAAAKAAKAAAK..",".KAAAAAAAAAAAAK.",".KAPKAAAAAAKPAK.",".KAPKAAAAAAKPAK.",".KAAAAAKKAAAAAK.","..KAAPKPPKPAAK..","...KKAAAAAAKK...","...KAAAPPAAAK..K","..KAAAPPPPAAAK.K","..KAAAAPPAAAAKAK","..KPPAAAAAAPPKK.","...KKKKKKKKKK..."];
+S.CATB=S.CAT.slice(0,6).concat([".KAAAAAAAAAAAAK.",".KAKKAAAAAAKKAK."],S.CAT.slice(8));
+S.CATH=S.CAT.slice(0,6).concat([".KAAKAAAAAAKAAK.",".KAKAKAAAAKAKAK."],S.CAT.slice(8));
+S.WA=["................","................","..........K..K..",".K.......KAKKAK.","KAK......KAAAAAK","KAK......KAAPKAK",".KAK.....KAAAPPK","..KKKKKKKKAAAAK.",".KAAAAAAAAAAAK..",".KAAKAAKAAAAAK..",".KAAAAAAAAPPAK..","..KAAKKKKKAAK...","..KAK.....KAK...","..KPK.....KPK...","..KKK.....KKK...","................"];
+S.WB=S.WA.slice(0,12).concat(["...KAK...KAK....","...KPK...KPK....","...KKK...KKK....","................"]);
+S.BOWL=["................","................","................",".......S..S.....","......S..S......",".......S..S.....","......KKKK......","....KKASAAKK....","...KSAASASAAK...","..KKKKKKKKKKKK..","..KPPPPPPPPPPK..","..KRRRRRRRRRRK..","...KRRPPRRRRK...","....KRRRRRRK....","....KKKKKKKK....","................"];
+S.BOWL2=S.BOWL.slice(0,3).concat(["......S..S......",".......S..S.....","......S..S......"],S.BOWL.slice(6));
+S.CASINHA=["................",".......KK.......","......KTTK......",".....KTTTTK.....","....KTTTTTTK....","...KTTTTTTTTK...","..KTTTTTTTTTTK..",".KKKKKKKKKKKKKK.","..KppppppppppK..","..KppppKKppppK..","..KpppKKKKpppK..","..KpppKKKKpppK..","..KpppKKKKpppK..","..KpppKKKKpppK..","..KKKKKKKKKKKK..","................"];
+S.PREDIO=["...KKKKKKKKKK...","...KSSSSSSSSK...","...KSRRSSRRSK...","...KSRRSSRRSK...","...KSSSSSSSSK...","...KSRRSSAASK...","...KSRRSSAASK...","...KSSSSSSSSK...","...KSRRSSRRSK...","...KSRRSSRRSK...","...KSSSSSSSSK...","...KSSSKKSSSK...","...KSSSKKSSSK...","...KSSSKKSSSK...","...KKKKKKKKKK...","................"];
+S.CASA=["................","................",".......KK.......","......KDDK......",".....KDDDDK.....","....KDDDDDDK....","...KDDDDDDDDK...","..KDDDDDDDDDDK..",".KKKKKKKKKKKKKK.","..KPPPPPPPPPPK..","..KPRRPPPTTPPK..","..KPRRPPPTTPPK..","..KPPPPPPTTPPK..","..KPPPPPPTTPPK..","..KKKKKKKKKKKK..","................"];
+S.CAIXA=["................","................","................","................","..KKKKKKKKKKKK..","..KppppPPppppK..","..KppppPPppppK..","..KKKKKKKKKKKK..","..KSSSSPPSSSSK..","..KSSSSPPSSSSK..","..KSSSSSSSSSSK..","..KSSSSSSSSSSK..","..KSSSSSSSKKSK..","..KSSSSSSSSSSK..","..KKKKKKKKKKKK..","................"];
+S.CELEIRO=["................","......KKKK......","....KKDDDDKK....","..KKDDDDDDDDKK..",".KDDDDDDDDDDDDK.","KKKKKKKKKKKKKKKK",".KSSSSSSSSSSSSK.",".KSSSKKKKKKSSSK.",".KSSSKPKKPKSSSK.",".KSSSKKPPKKSSSK.",".KSSSKKPPKKSSSK.",".KSSSKPKKPKSSSK.",".KSSSKKKKKKSSSK.",".KSSSKKKKKKSSSK.",".KKKKKKKKKKKKKK.","................"];
+S.ARVORE=["................",".....KKKKKK.....","....KDDDDDDK....","...KDDTDDDDDK...","..KDDDDDDTDDDK..","..KDTDDDDDDDDK..","..KDDDDDTDDTDK..","..KDDTDDDDDDDK..","...KDDDDTDDDK...","....KKDDDDKK....","......KSSK......","......KSSK......","......KSSK......",".....KSSSSK.....","................","................"];
+S.VACA=["................","................","................","...........K..K.","...........KKKK.",".KKKKKKKKKKKPKPK","KPPPKKPPPPKPPPPK","KPPKKKPPPPKPPppK","KPPPPPPPKKKKpKpK","KPPPPPPKKKPKKKK.","KKPPPPPPPPPK....",".KKKKKKKKKKK....",".KPK.KPK.KPK....",".KPK.KPK.KPK....",".KKK.KKK.KKK....","................"];
+S.OVELHA=["................","................","................","................","...KKKKKKK......","..KPPPPPPPKKKK..",".KPPpPPPpPKKKKK.","KPPPPPPPPPKPKK..","KPpPPPpPPPKKKK..","KPPPPPPPPPPK....",".KPPPpPPPPK.....","..KKKKKKKK......","...KK..KK.......","...KK..KK.......","................","................"];
+S.GALINHA=["................","................","................","................","................","..........KAK...",".........KPPK...",".........KPKPKK.",".........KPPPAAK","..K......KPPKKK.",".KPK....KPPPK...",".KPPKKKKPPPPK...","..KPPPPPPPPK....","...KPPPPPPK.....","....KKAKAK......","......A.A......."];
+S.FLORES=["................","................","...R............","..RPR...........","...R.......A....","...D......APA...","...D.......A....","...........D....","...........D....","................","......P.........",".....PAP........","......P.........","......D.........","................","................"];
+S.ARBUSTO=["................","................","................","................","................","................","....KKKKKK......","...KDDDDDDK.....","..KDDTDDDDDKKK..","..KDDDDDTDDDDDK.",".KDDTDDDDDDTDDK.",".KDDDDDDDDDDDDK.","..KKKKKKKKKKKK..","................","................","................"];
+
+const spriteCache = {};
+function sp(nome, k, espelhar) {
+  const key = nome + k + (espelhar ? 'f' : '');
+  if (spriteCache[key]) return spriteCache[key];
+  const s = S[nome], c = document.createElement('canvas');
+  c.width = 16 * k; c.height = 16 * k;
+  const x = c.getContext('2d');
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+    const ch = s[j][espelhar ? 15 - i : i];
+    if (ch === '.') continue;
+    x.fillStyle = PAL[ch]; x.fillRect(i * k, j * k, k, k);
+  }
+  return spriteCache[key] = c;
+}
+
+/* ---------- Utilidades: gerador pseudoaleatório com semente e geometria ---------- */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy; let t = L ? ((px - x1) * dx + (py - y1) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); }
+function cruza(a, b, c, d) { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }
+
+/* ---------- Dijkstra O(V²): busca linear pelo vértice aberto de menor distância ----------
+   (mesma lógica do arquivo dijkstra.py) */
+function dijkstra(n, adj, origem, ordem) {
+  ordem = ordem || [...Array(n).keys()];
+  const dist = Array(n).fill(Infinity), anterior = Array(n).fill(-1), fechado = Array(n).fill(false);
+  dist[origem] = 0;
+  while (true) {
+    let u = -1;
+    for (const v of ordem) if (!fechado[v] && dist[v] < Infinity && (u < 0 || dist[v] < dist[u])) u = v;
+    if (u < 0) break;
+    fechado[u] = true;
+    for (const [v, peso] of adj[u])
+      if (!fechado[v] && dist[u] + peso < dist[v]) { dist[v] = dist[u] + peso; anterior[v] = u; }
+  }
+  return { dist, anterior };
+}
+
+/* ---------- Gerador de mapas (grafos) aleatórios ----------
+   8 lugares em uma grade 4x3 com deslocamento aleatório; a casinha fica na 1ª coluna e a comida na última.
+   Arestas: árvore geradora mínima (garante conexão) + arestas curtas extras, sem cruzamentos.
+   Só aceita o mapa se a rota ótima tiver 3+ estradas e se "ir sempre pela mais barata" NÃO der o ótimo. */
+function gerarGrafo(semente) {
+  const R = mulberry32(semente), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  for (let tentativa = 0; tentativa < 200; tentativa++) {
+    const celulas = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) celulas.push([c, r]);
+    const c0 = celulas.filter(x => x[0] === 0), c3 = celulas.filter(x => x[0] === 3);
+    const s = c0[ri(0, 2)], f = c3[ri(0, 2)], escolhidas = [s, f];
+    const resto = celulas.filter(x => x !== s && x !== f);
+    while (escolhidas.length < 8) { const i = ri(0, resto.length - 1); escolhidas.push(resto.splice(i, 1)[0]); }
+    const pts = escolhidas.map(([c, r]) => [60 + c * 100 + ri(10, 80), 104 + r * 92 + ri(0, 56)]);
+    let ok = true;
+    for (let i = 0; i < 8 && ok; i++) for (let j = i + 1; j < 8; j++) if (Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < 88) { ok = false; break; }
+    if (!ok) continue;
+    const cand = [];
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const L = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]); if (L <= 240) cand.push([i, j, L]); }
+    cand.sort((a, b) => a[2] - b[2]);
+    const arestas = [], grau = Array(8).fill(0);
+    const valida = (i, j) => {
+      for (let k = 0; k < 8; k++) if (k !== i && k !== j && segDist(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1]) < 40) return false;
+      for (const [a, b] of arestas) if (a !== i && a !== j && b !== i && b !== j && cruza(pts[i], pts[j], pts[a], pts[b])) return false;
+      return true;
+    };
+    const pai = [...Array(8).keys()], raiz = x => pai[x] === x ? x : (pai[x] = raiz(pai[x]));
+    for (const [i, j] of cand) if (raiz(i) !== raiz(j) && valida(i, j)) { pai[raiz(i)] = raiz(j); arestas.push([i, j]); grau[i]++; grau[j]++; }
+    if (arestas.length < 7) continue;
+    for (const [i, j] of cand) {
+      if (arestas.length >= 11) break;
+      if (arestas.some(([a, b]) => a === i && b === j)) continue;
+      if (grau[i] < 4 && grau[j] < 4 && valida(i, j)) { arestas.push([i, j]); grau[i]++; grau[j]++; }
+    }
+    for (let tp = 0; tp < 40; tp++) {
+      const W = arestas.map(() => ri(1, 9)), adj = Array.from({ length: 8 }, () => []);
+      arestas.forEach(([a, b], k) => { adj[a].push([b, W[k]]); adj[b].push([a, W[k]]); });
+      const { dist, anterior } = dijkstra(8, adj, 0), melhor = dist[1];
+      let saltos = 0; for (let x = 1; anterior[x] >= 0; x = anterior[x]) saltos++;
+      if (saltos < 3) continue;
+      let cur = 0, custo = 0; const visto = new Set([0]);
+      while (cur !== 1) {
+        const op = adj[cur].filter(([v]) => !visto.has(v));
+        if (!op.length) { custo = Infinity; break; }
+        op.sort((a, b) => a[1] - b[1]); custo += op[0][1]; cur = op[0][0]; visto.add(cur);
+      }
+      if (custo === melhor) continue;
+      return { pts, edges: arestas, W, adj, start: 0, food: 1 };
+    }
+  }
+  return null;
+}
+
+/* ---------- Decoração estática da fazenda (longe das estradas e dos lugares) ---------- */
+function decorar(g, semente) {
+  const R = mulberry32(semente * 7 + 1), G = g.pts.map(([x, y]) => [x, y + 18]), itens = [];
+  const lista = [['ARVORE', 5, 3], ['VACA', 2, 2], ['OVELHA', 2, 2], ['GALINHA', 2, 2], ['FLORES', 3, 2], ['ARBUSTO', 2, 2]];
+  for (const [tipo, n, k] of lista) {
+    const sz = 16 * k; let postos = 0;
+    for (let t = 0; t < 300 && postos < n; t++) {
+      const x = Math.floor(R() * (486 - sz)), y = 64 + Math.floor(R() * (352 - sz)), cx = x + sz / 2, cy = y + sz / 2;
+      if (g.pts.some(([nx, ny]) => Math.hypot(cx - nx, cy - ny) < sz / 2 + 36)) continue;
+      if (g.edges.some(([a, b]) => segDist(cx, cy, G[a][0], G[a][1], G[b][0], G[b][1]) < sz / 2 + 12)) continue;
+      if (itens.some(o => Math.hypot(cx - o.cx, cy - o.cy) < (sz + o.sz) / 2 + 4)) continue;
+      itens.push({ tipo, k, x, y, sz, cx, cy, espelhar: R() < 0.5 }); postos++;
+    }
+  }
+  return itens;
+}
+
+/* ---------- Estado global ---------- */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const bg = document.createElement('canvas'), bx = bg.getContext('2d');
+const SK = 'Silkscreen, monospace', SR = '"Source Serif 4", Georgia, serif';
+const guarda = {
+  get(k, d) { try { const v = localStorage.getItem('htc_' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('htc_' + k, v); } catch (e) { /* sem armazenamento */ } }
+};
+let K = 2, M = null, modo = 'desafio', iniciado = false, st = null, ps = null, walk = null;
+let tema = guarda.get('tema', 'teal'); if (!THEMES[tema]) tema = 'teal';
+let som = guarda.get('som', '1') === '1', ac = null, loopT = null;
+const VEL = 110;                       /* velocidade do gatinho (pixels por segundo) */
+const LEGENDA = ' Laranja: rota ótima · azul: caminho do gatinho.';
+
+function pesoDe(a, b) { const e = M.adj[a].find(x => x[0] === b); return e ? e[1] : null; }
+function pousoDe(i) { return [M.G[i][0] + 24, M.G[i][1] + 2]; }     /* onde o gatinho senta em cada lugar */
+const L = i => M.label[i];
+const fmt = d => d === Infinity ? '∞' : String(d);
+const maiusc = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- Tamanho da tela (nítido em qualquer resolução) ---------- */
+function redimensionar() {
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = Math.max(320, Math.min(window.innerWidth - 24, (window.innerHeight - 56) * 680 / 420));
+  cv.style.width = Math.round(cssW) + 'px'; cv.style.height = Math.round(cssW * 420 / 680) + 'px';
+  K = Math.max(1, Math.round(cssW / 680 * dpr));
+  cv.width = 680 * K; cv.height = 420 * K; bg.width = cv.width; bg.height = cv.height;
+  if (M) desenharFundo();
+}
+
+/* ---------- Monta um mapa a partir da semente ---------- */
+function montarMapa(semente) {
+  semente = Math.max(1, Math.floor(semente) || 1);
+  let g = null, k = semente; while (!g) { g = gerarGrafo(k); k++; }
+  const R = mulberry32(semente * 13 + 5), label = [];
+  label[g.start] = 'A';
+  [...Array(8).keys()].filter(i => i !== g.start).sort((a, b) => g.pts[a][0] - g.pts[b][0]).forEach((n, i) => label[n] = 'BCDEFGH'[i]);
+  const ord = [...Array(8).keys()].sort((a, b) => label[a] < label[b] ? -1 : 1);       /* ordem alfabética */
+  g.adj.forEach(l => l.sort((x, y) => label[x[0]] < label[y[0]] ? -1 : 1));
+  const tipos = ['CASA', 'CELEIRO', 'PREDIO', 'CAIXA'];
+  const spr = g.pts.map((_, i) => i === g.start ? 'CASINHA' : i === g.food ? null : tipos[Math.floor(R() * 4)]);
+  const dPara = dijkstra(8, g.adj, g.food, ord).dist;     /* distância mínima de cada lugar até a comida */
+  const dj = dijkstra(8, g.adj, g.start, ord), melhorCaminho = [];
+  for (let x = g.food; x >= 0; x = dj.anterior[x]) melhorCaminho.unshift(x);
+  const tufos = []; for (let i = 0; i < 220; i++) tufos.push([Math.floor(R() * 122) * 4, 68 + Math.floor(R() * 88) * 4]);
+  M = Object.assign({ seed: semente, ord, G: g.pts.map(([x, y]) => [x, y + 18]), label, spr, dPara, best: dj.dist[g.food], melhorCaminho, decor: decorar(g, semente), tufos }, g);
+  M.posPeso = posicionarPesos();
+  walk = null;
+  desenharFundo(); reiniciarDesafio(); reiniciarPasso();
+  try { history.replaceState(null, '', '?mapa=' + semente); } catch (e) { /* arquivo local: ignora */ }
+}
+function novoMapa() { montarMapa(1000 + Math.floor(Math.random() * 9000)); }
+
+/* ---------- Etiquetas de peso: no meio da estrada, mas fugindo dos lugares e de seus rótulos ---------- */
+function posicionarPesos() {
+  const sobrepoe = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const zonas = []; M.pts.forEach(([x, y]) => { zonas.push([x - 24, y - 24, x + 24, y + 24]); zonas.push([x - 33, y - 33, x + 22, y - 11]); });
+  return M.edges.map(([a, b]) => {
+    let melhor = null, menor = Infinity;
+    for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.27, 0.73]) {
+      const mx = Math.round(M.G[a][0] + (M.G[b][0] - M.G[a][0]) * t), my = Math.round(M.G[a][1] + (M.G[b][1] - M.G[a][1]) * t);
+      const r = [mx - 12, my - 11, mx + 12, my + 11], n = zonas.filter(z => sobrepoe(r, z)).length;
+      if (n < menor) { menor = n; melhor = [mx, my]; }
+      if (n === 0) break;
+    }
+    return melhor;
+  });
+}
+
+/* ---------- Fundo pré-desenhado (grama, estradas, decoração e lugares) ---------- */
+function desenharFundo() {
+  const th = THEMES[tema];
+  bx.setTransform(K, 0, 0, K, 0, 0); bx.imageSmoothingEnabled = false;
+  bx.clearRect(0, 0, 680, 420);
+  bx.fillStyle = th.base; bx.fillRect(0, 64, 490, 356);
+  bx.fillStyle = th.tuft; M.tufos.forEach(([x, y]) => { bx.fillRect(x, y, 4, 4); bx.fillRect(x + 4, y - 4, 4, 4); });
+  bx.fillStyle = th.dirt;
+  M.edges.forEach(([a, b]) => {
+    const [x1, y1] = M.G[a], [x2, y2] = M.G[b], n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3);
+    for (let k = 0; k <= n; k++) bx.fillRect(Math.round(x1 + (x2 - x1) * k / n) - 5, Math.round(y1 + (y2 - y1) * k / n) - 5, 10, 10);
+  });
+  M.G.forEach(([x, y]) => { for (let dy = -12; dy <= 12; dy += 4) { const hw = Math.round(34 * Math.sqrt(1 - (dy / 14) ** 2) / 4) * 4; bx.fillRect(x - hw, y + dy - 2, hw * 2, 4); } });
+  M.decor.forEach(o => bx.drawImage(sp(o.tipo, o.k, o.espelhar), o.x, o.y, o.sz, o.sz));
+}
+
+/* ---------- Caminhada animada do gatinho ---------- */
+function caminhar(a, v, opc) {
+  const pts = [pousoDe(a), M.G[a], M.G[v], pousoDe(v)], lens = []; let tot = 0;
+  for (let i = 1; i < 4; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); lens.push(d); tot += d; }
+  walk = Object.assign({ a, v, pts, lens, tot, t0: performance.now(), ultimoPasso: 0, n: 0, para: 1, vel: VEL }, opc);
+}
+function posicao(w, agora) {
+  let d = Math.min((agora - w.t0) / 1000 * w.vel, w.tot); const p = d / w.tot;
+  for (let i = 0; i < 3; i++) {
+    if (d <= w.lens[i] || i === 2) {
+      const t = w.lens[i] ? Math.min(1, d / w.lens[i]) : 1, [x1, y1] = w.pts[i], [x2, y2] = w.pts[i + 1];
+      return { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t, dx: x2 - x1, p };
+    }
+    d -= w.lens[i];
+  }
+}
+
+/* =====================================================================
+   MODO DESAFIO: o aluno escolhe o caminho
+   ===================================================================== */
+function opcoes(cur) {
+  const o = M.adj[cur].map(([v, w]) => L(v) + ' (+' + w + ')');
+  return 'escolha entre ' + (o.length > 1 ? o.slice(0, -1).join(', ') + ' e ' + o[o.length - 1] : o[0]) + '.';
+}
+function reiniciarDesafio() {
+  const max = M.best + 3;                  /* energia = custo da rota ótima + folga de 3 */
+  st = { cur: M.start, path: [M.start], custo: 0, energia: max, max, fim: null, desviou: false, desmaio: null, tom: 'ok',
+         titulo: 'AJUDE O GATINHO A CHEGAR À COMIDA!', texto: '' };
+  st.texto = 'Ele está com fome e a energia é limitada: ' + opcoes(st.cur);
+  if (modo === 'desafio') walk = null;
+}
+function tentarMover(v) {
+  if (v === st.cur) return;
+  const w = pesoDe(st.cur, v);
+  if (w === null) { bonk(); st.texto = 'O gatinho só anda pelas estradinhas. ' + maiusc(opcoes(st.cur)); return; }
+  const a = st.cur, e0 = st.energia;
+  st.texto = 'Andando até ' + L(v) + '...';
+  caminhar(a, v, { e0, w, para: w > e0 ? e0 / w : 1, chegou: () => chegarDesafio(a, v, w, e0), desmaiou: pos => desmaiarDesafio(a, v, w, e0, pos) });
+}
+function chegarDesafio(a, v, w, e0) {
+  st.cur = v; st.path.push(v); st.custo += w; st.energia = e0 - w;
+  if (v === M.food) {
+    st.fim = 'venceu'; jingleVitoria();
+    if (st.custo === M.best) { st.tom = 'ok'; st.titulo = 'MIAU! ROTA MAIS CURTA ENCONTRADA.'; st.texto = 'O gatinho comeu gastando ' + st.custo + ', exatamente o mínimo possível. Que tal outro mapa?'; }
+    else { st.tom = 'neutro'; st.titulo = 'O GATINHO COMEU, MAS DEU UMA VOLTA.'; st.texto = 'Seu caminho custou ' + st.custo + ' e o melhor custava ' + M.best + '.' + LEGENDA; }
+    return;
+  }
+  miau();
+  if (st.energia < M.dPara[v]) {             /* não há mais energia para nenhuma rota até a comida */
+    st.fim = 'perdeu'; jingleDerrota(); st.tom = 'alerta'; st.titulo = 'O GATINHO FICOU SEM ENERGIA.';
+    st.texto = 'Com ' + st.energia + ' de energia não dá mais para chegar à comida.' + LEGENDA; return;
+  }
+  if (st.custo + M.dPara[v] === M.best) { st.tom = 'ok'; st.titulo = 'VOCÊ ESTÁ INDO BEM!'; st.texto = 'Agora ' + opcoes(v); }
+  else if (!st.desviou) { st.desviou = true; st.tom = 'alerta'; st.titulo = 'TEM CERTEZA DE QUE ESTÁ FAZENDO AS ESCOLHAS CERTAS?'; st.texto = 'Não queremos que o gatinho morra de fome! ' + maiusc(opcoes(v)); }
+  else { st.tom = 'alerta'; st.titulo = 'CUIDADO COM A ENERGIA!'; st.texto = 'Ainda dá para chegar à comida. ' + maiusc(opcoes(v)); }
+}
+function desmaiarDesafio(a, v, w, e0, pos) {
+  st.desmaio = { x: pos.x, y: pos.y, a }; st.energia = 0; st.fim = 'perdeu'; jingleDerrota();
+  st.tom = 'alerta'; st.titulo = 'O GATINHO FICOU SEM ENERGIA NO CAMINHO.';
+  st.texto = 'A estradinha até ' + L(v) + ' custava ' + w + ' e só restavam ' + e0 + '.' + LEGENDA;
+}
+
+/* =====================================================================
+   MODO PASSO A PASSO: o Dijkstra narrado, um evento por clique
+   ===================================================================== */
+function rastrearDijkstra() {
+  const n = 8, dist = Array(n).fill(Infinity), anterior = Array(n).fill(-1), fechado = Array(n).fill(false), ev = [];
+  const foto = x => ev.push(Object.assign({ dist: dist.slice(), anterior: anterior.slice(), fechado: fechado.slice() }, x));
+  dist[M.start] = 0; foto({ t: 'inicio', cur: -1 });
+  let it = 0;
+  while (true) {
+    let u = -1;
+    for (const v of M.ord) if (!fechado[v] && dist[v] < Infinity && (u < 0 || dist[v] < dist[u])) u = v;
+    if (u < 0) break;
+    fechado[u] = true; it++;
+    foto({ t: 'visita', cur: u, it, ignora: M.adj[u].filter(([v]) => fechado[v]).map(([v]) => L(v)) });
+    for (const [v, w] of M.adj[u]) {
+      if (fechado[v]) continue;
+      const antigo = dist[v], nova = dist[u] + w, melhora = nova < antigo;
+      if (melhora) { dist[v] = nova; anterior[v] = u; }
+      foto({ t: 'relaxa', cur: u, v, w, nova, antigo, melhora, it });
+    }
+  }
+  foto({ t: 'fim', cur: -1 });
+  return ev;
+}
+function reiniciarPasso() {
+  ps = { ev: rastrearDijkstra(), i: 0, cur: M.start, comeu: false, fila: [], titulo: '', texto: '', tom: 'ok' };
+  if (modo === 'passo') walk = null;
+  aplicarEvento();
+}
+function aplicarEvento() {
+  const e = ps.ev[ps.i];
+  ps.tom = 'ok';
+  if (e.t === 'inicio') {
+    ps.titulo = 'PASSO A PASSO: ALGORITMO DE DIJKSTRA';
+    ps.texto = 'Começamos com dist[A] = 0 e os demais = ∞. Clique no mapa (ou ESPAÇO) para avançar.';
+  } else if (e.t === 'visita') {
+    ps.titulo = 'ITERAÇÃO ' + e.it + ': VISITANDO ' + L(e.cur);
+    ps.texto = L(e.cur) + ' tem a menor distância entre os abertos (' + e.dist[e.cur] + '): fica fechado, essa distância é definitiva.' +
+      (e.ignora.length ? ' Vizinhos já fechados são ignorados: ' + e.ignora.join(', ') + '.' : '');
+  } else if (e.t === 'relaxa') {
+    const u = L(e.cur), v = L(e.v);
+    ps.tom = e.melhora ? 'ok' : 'neutro';
+    ps.titulo = 'RELAXANDO A ARESTA ' + u + ' > ' + v;
+    ps.texto = 'dist[' + u + '] + peso = ' + (e.nova - e.w) + ' + ' + e.w + ' = ' + e.nova +
+      (e.melhora ? ' < ' + fmt(e.antigo) + ' → atualiza: dist[' + v + '] = ' + e.nova + ' e ant[' + v + '] = ' + u + '.'
+                 : ' ≥ ' + e.antigo + ' → mantém dist[' + v + '] = ' + e.antigo + '.');
+  } else {
+    ps.titulo = 'FIM! TODOS OS VÉRTICES ESTÃO FECHADOS.';
+    ps.texto = 'Caminho mínimo até a comida: ' + M.melhorCaminho.map(L).join(' → ') + ', custo ' + M.best + '. Lá vai o gatinho!';
+    ps.fila = M.melhorCaminho.slice(1); proximoTrecho();
+  }
+}
+function proximoTrecho() {
+  if (!ps.fila.length) {
+    ps.comeu = true; jingleVitoria();
+    ps.titulo = 'MIAU! O GATINHO COMEU PELO CAMINHO MÍNIMO.';
+    ps.texto = 'Ele gastou ' + M.best + ', o menor custo possível. Jogue o desafio neste mapa ou peça um novo.';
+    return;
+  }
+  const v = ps.fila.shift(), a = ps.cur;
+  caminhar(a, v, { vel: 150, chegou: () => { ps.cur = v; proximoTrecho(); } });
+}
+function proximoPasso() {
+  if (walk) return;
+  if (ps.i < ps.ev.length - 1) { ps.i++; aplicarEvento(); } else reiniciarPasso();
+}
+
+/* ---------- Controles ---------- */
+function alternarModo() { modo = modo === 'desafio' ? 'passo' : 'desafio'; walk = null; if (modo === 'passo') reiniciarPasso(); else reiniciarDesafio(); }
+function alternarCores() { tema = tema === 'teal' ? 'campo' : 'teal'; guarda.set('tema', tema); desenharFundo(); }
+function alternarSom() { som = !som; guarda.set('som', som ? '1' : '0'); if (iniciado) { if (som) ligarAudio(); else desligarAudio(); } }
+function comecar() { iniciado = true; if (som) ligarAudio(); }
+function botoes() {
+  const P = modo === 'passo';
+  return [
+    { y: 280, cor: PAL.P, rotulo: P ? 'VOLTAR AO DESAFIO' : 'VER PASSO A PASSO', acao: alternarModo },
+    { y: 308, cor: P ? PAL.A : PAL.P, rotulo: P ? (ps.i < ps.ev.length - 1 ? 'PRÓXIMO PASSO' : 'RECOMEÇAR') : 'TENTAR DE NOVO', acao: () => P ? proximoPasso() : reiniciarDesafio() },
+    { y: 336, cor: P ? PAL.P : PAL.A, rotulo: 'NOVO MAPA', acao: novoMapa },
+    { y: 364, cor: PAL.P, rotulo: som ? 'SOM: LIGADO' : 'SOM: DESLIGADO', acao: alternarSom },
+    { y: 392, cor: PAL.P, rotulo: 'ALTERNA CORES', acao: alternarCores }
+  ].map(b => Object.assign({ x: 502, w: 168, h: 24 }, b));
+}
+
+/* =====================================================================
+   DESENHO
+   ===================================================================== */
+function caixa(x, y, w, h, cor) { ctx.fillStyle = PAL.K; ctx.fillRect(x, y, w, h); ctx.fillStyle = cor; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+function texto(s, x, y, fonte, cor, al) { ctx.font = fonte; ctx.fillStyle = cor; ctx.textAlign = al || 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); }
+function pegadas(a, b) {
+  const [x1, y1] = M.G[a], [x2, y2] = M.G[b], d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, n = Math.floor(d / 12);
+  ctx.fillStyle = PAL.D;
+  for (let k = 2; k < n - 1; k++) {
+    const s = k % 2 ? 3 : -3, x = Math.round(x1 + ux * k * 12 - uy * s), y = Math.round(y1 + uy * k * 12 + ux * s);
+    ctx.fillRect(x - 2, y - 1, 4, 3); ctx.fillRect(x - 3, y - 4, 2, 2); ctx.fillRect(x + 1, y - 4, 2, 2);
+  }
+}
+function tracejado(p, q, desloc, cor) {             /* linha tracejada em blocos, deslocada para o lado */
+  const [x1, y1] = p, [x2, y2] = q, d = Math.hypot(x2 - x1, y2 - y1); if (d < 1) return;
+  const ux = (x2 - x1) / d, uy = (y2 - y1) / d, ox = -uy * desloc, oy = ux * desloc;
+  ctx.fillStyle = cor;
+  for (let s = 0; s <= d; s += 2) { if (Math.floor(s / 8) % 2) continue; ctx.fillRect(Math.round(x1 + ux * s + ox) - 2, Math.round(y1 + uy * s + oy) - 2, 4, 4); }
+}
+function cantoneiras(x, y) {
+  ctx.fillStyle = PAL.A; const l = 10, t = 4, a = x - 30, b = y - 30, c = x + 30, d = y + 30;
+  ctx.fillRect(a, b, l, t); ctx.fillRect(a, b, t, l); ctx.fillRect(c - l, b, l, t); ctx.fillRect(c - t, b, t, l);
+  ctx.fillRect(a, d - t, l, t); ctx.fillRect(a, d - l, t, l); ctx.fillRect(c - l, d - t, l, t); ctx.fillRect(c - t, d - l, t, l);
+}
+function etiquetaPeso(a, b, i, destaque) {
+  const [mx, my] = M.posPeso[i];
+  caixa(mx - 11, my - 10, 22, 20, destaque ? PAL.A : PAL.P); texto(String(M.W[i]), mx, my + 1, '12px ' + SK, PAL.K, 'center');
+}
+function etiquetaLugar(i, fundo, letra) { const [x, y] = M.pts[i]; caixa(x - 31, y - 31, 18, 18, fundo); texto(L(i), x - 22, y - 21, '12px ' + SK, letra, 'center'); }
+function estiloPasso(i, e) {
+  if (i === e.cur) return [PAL.R, PAL.P];          /* atual      */
+  if (e.fechado[i]) return [PAL.P, PAL.K];         /* fechado    */
+  if (e.dist[i] < Infinity) return [PAL.A, PAL.K]; /* fronteira  */
+  return [PAL.K, PAL.P];                           /* não visto  */
+}
+
+function linhasDesafio() {
+  for (let i = 1; i < st.path.length; i++) pegadas(st.path[i - 1], st.path[i]);
+  if (st.fim && !(st.fim === 'venceu' && st.custo === M.best)) {
+    const mc = M.melhorCaminho;
+    for (let i = 1; i < mc.length; i++) tracejado(M.G[mc[i - 1]], M.G[mc[i]], -4, PAL.A);
+    for (let i = 1; i < st.path.length; i++) tracejado(M.G[st.path[i - 1]], M.G[st.path[i]], 4, PAL.R);
+    if (st.desmaio) tracejado(M.G[st.desmaio.a], [st.desmaio.x, st.desmaio.y], 4, PAL.R);
+  }
+}
+function etiquetasDesafio(agora) {
+  const ativo = !st.fim && !walk;
+  M.edges.forEach(([a, b], i) => etiquetaPeso(a, b, i, ativo && (a === st.cur || b === st.cur)));
+  if (ativo && Math.floor(agora / 400) % 2 === 0) M.adj[st.cur].forEach(([v]) => cantoneiras(M.pts[v][0], M.pts[v][1]));
+  for (let i = 0; i < 8; i++) { const vis = st.path.includes(i); etiquetaLugar(i, vis ? PAL.P : PAL.K, vis ? PAL.K : PAL.P); }
+}
+function linhasPasso() {
+  const e = ps.ev[ps.i];
+  for (const v of M.ord) if (e.anterior[v] >= 0) tracejado(M.G[e.anterior[v]], M.G[v], 0, PAL.R);
+  if (e.t === 'relaxa') tracejado(M.G[e.cur], M.G[e.v], 0, PAL.A);
+  if (e.t === 'fim') { const mc = M.melhorCaminho; for (let i = 1; i < mc.length; i++) tracejado(M.G[mc[i - 1]], M.G[mc[i]], 0, PAL.A); }
+}
+function etiquetasPasso(agora) {
+  const e = ps.ev[ps.i];
+  M.edges.forEach(([a, b], i) => etiquetaPeso(a, b, i, e.t === 'relaxa' && ((a === e.cur && b === e.v) || (b === e.cur && a === e.v))));
+  if (e.t === 'relaxa' && Math.floor(agora / 400) % 2 === 0) cantoneiras(M.pts[e.v][0], M.pts[e.v][1]);
+  for (let i = 0; i < 8; i++) {
+    const [f, l] = estiloPasso(i, e); etiquetaLugar(i, f, l);
+    const [x, y] = M.pts[i], s = fmt(e.dist[i]);
+    ctx.font = '11px ' + SK; const w = Math.max(18, Math.ceil(ctx.measureText(s).width) + 10);
+    caixa(x - 13, y - 31, w, 18, PAL.P); texto(s, x - 13 + w / 2, y - 21, '11px ' + SK, PAL.K, 'center');
+  }
+}
+function desenharGato(agora) {
+  const R = modo === 'passo' ? ps : st, ap = walk ? posicao(walk, agora) : null;
+  let cx, cy, nome, esp = false;
+  if (ap) { cx = ap.x; cy = ap.y - (Math.floor(agora / 130) % 2); esp = ap.dx < 0; nome = Math.floor(agora / 130) % 2 ? 'WA' : 'WB'; }
+  else if (modo === 'desafio' && st.desmaio) { cx = st.desmaio.x; cy = st.desmaio.y; nome = 'CATB'; }
+  else {
+    [cx, cy] = pousoDe(R.cur);
+    const feliz = modo === 'passo' ? ps.comeu : st.fim === 'venceu';
+    nome = feliz ? 'CATH' : (modo === 'desafio' && st.fim === 'perdeu') ? 'CATB' : (Math.floor(agora / 150) % 24 === 0 ? 'CATB' : 'CAT');
+  }
+  ctx.drawImage(sp(nome, 2, esp), Math.round(cx - 16), Math.round(cy - 28), 32, 32);
+  return ap;
+}
+function desenharTopo(agora) {
+  const R = modo === 'passo' ? ps : st;
+  ctx.fillStyle = PAL.p; ctx.fillRect(0, 0, 680, 64); ctx.fillStyle = PAL.K; ctx.fillRect(0, 62, 680, 2);
+  const feliz = modo === 'passo' ? ps.comeu : st.fim === 'venceu';
+  caixa(10, 10, 44, 44, PAL.P); ctx.drawImage(sp(feliz ? 'CATH' : (Math.floor(agora / 150) % 24 === 0 ? 'CATB' : 'CAT'), 2), 16, 16, 32, 32);
+  if (R.tom === 'alerta') { ctx.font = '12px ' + SK; const w = ctx.measureText(R.titulo).width; caixa(62, 12, w + 14, 22, PAL.A); texto(R.titulo, 69, 24, '12px ' + SK, PAL.K); }
+  else texto(R.titulo, 66, 23, '12px ' + SK, R.tom === 'ok' ? PAL.D : PAL.K);
+  let fs = 15; ctx.font = fs + 'px ' + SR;
+  while (ctx.measureText(R.texto).width > 604 && fs > 11) { fs--; ctx.font = fs + 'px ' + SR; }
+  texto(R.texto, 66, 47, fs + 'px ' + SR, PAL.K);
+}
+function desenharPainel(ap) {
+  ctx.fillStyle = PAL.P; ctx.fillRect(490, 64, 190, 356); ctx.fillStyle = PAL.K; ctx.fillRect(490, 64, 2, 356);
+  texto('HELP THE CAT', 502, 82, 'bold 16px ' + SK, PAL.K);
+  texto('MAPA #' + M.seed + (modo === 'passo' ? ' · PASSO A PASSO' : ' · DESAFIO'), 502, 100, '11px ' + SK, PAL.S);
+  if (modo === 'desafio') {
+    const eMostra = ap && walk.e0 !== undefined ? walk.e0 - walk.w * ap.p : st.energia;
+    texto('ENERGIA', 502, 120, '11px ' + SK, PAL.S); texto(Math.max(0, Math.ceil(eMostra)) + '/' + st.max, 670, 120, '11px ' + SK, PAL.K, 'right');
+    ctx.fillStyle = PAL.K; ctx.fillRect(502, 128, 168, 14);
+    for (let i = 0; i < st.max; i++) {
+      const x0 = Math.round(504 + i * 166 / st.max), x1 = Math.round(504 + (i + 1) * 166 / st.max) - 2;
+      ctx.fillStyle = PAL.p; ctx.fillRect(x0, 130, x1 - x0, 10);
+      const f = Math.max(0, Math.min(1, eMostra - i)); if (f > 0) { ctx.fillStyle = PAL.T; ctx.fillRect(x0, 130, Math.round((x1 - x0) * f), 10); }
+    }
+    texto('CUSTO ATÉ AQUI', 502, 160, '11px ' + SK, PAL.S); texto(String(st.custo), 502, 177, '16px ' + SK, PAL.K);
+    const cam = st.path.map(L);
+    texto('CAMINHO', 502, 199, '11px ' + SK, PAL.S); texto(cam.length > 8 ? '..>' + cam.slice(-7).join('>') : cam.join('>'), 502, 215, '12px ' + SK, PAL.K);
+    texto('MELHOR ROTA', 502, 237, '11px ' + SK, PAL.S); texto(st.fim ? String(M.best) : '???', 502, 254, '16px ' + SK, st.fim ? PAL.K : PAL.S);
+  } else {
+    const e = ps.ev[ps.i];
+    texto('V', 509, 118, '11px ' + SK, PAL.S, 'center'); texto('DIST', 548, 118, '11px ' + SK, PAL.S); texto('ANT', 616, 118, '11px ' + SK, PAL.S);
+    M.ord.forEach((i, r) => {
+      const y = 134 + r * 16;
+      if (i === e.cur) { ctx.fillStyle = PAL.p; ctx.fillRect(500, y - 8, 172, 16); }
+      if (e.t === 'relaxa' && i === e.v) { ctx.fillStyle = e.melhora ? PAL.A : PAL.p; ctx.fillRect(540, y - 8, 132, 16); }
+      const [f, l] = estiloPasso(i, e); caixa(502, y - 7, 14, 14, f); texto(L(i), 509, y + 1, '11px ' + SK, l, 'center');
+      texto(fmt(e.dist[i]), 548, y + 1, '11px ' + SK, PAL.K); texto(e.anterior[i] >= 0 ? L(e.anterior[i]) : '-', 616, y + 1, '11px ' + SK, PAL.K);
+    });
+    texto('PASSO ' + (ps.i + 1) + '/' + ps.ev.length, 502, 268, '11px ' + SK, PAL.S);
+  }
+  botoes().forEach(b => { caixa(b.x, b.y, b.w, b.h, b.cor); texto(b.rotulo, b.x + b.w / 2, b.y + b.h / 2 + 1, '11px ' + SK, PAL.K, 'center'); });
+}
+function desenharAbertura(agora) {
+  ctx.fillStyle = 'rgba(16,24,28,0.6)'; ctx.fillRect(0, 0, 680, 420);
+  caixa(110, 36, 460, 348, PAL.P);
+  texto('HELP THE CAT', 340, 78, 'bold 32px ' + SK, PAL.K, 'center');
+  texto('UM JOGO SOBRE O ALGORITMO DE DIJKSTRA', 340, 106, '11px ' + SK, PAL.D, 'center');
+  ctx.drawImage(sp(Math.floor(agora / 150) % 20 === 0 ? 'CATB' : 'CAT', 5), 240, 120, 80, 80);
+  ctx.drawImage(sp(Math.floor(agora / 300) % 2 ? 'BOWL' : 'BOWL2', 5), 360, 120, 80, 80);
+  texto('Ajude o gatinho a chegar à comida gastando', 340, 222, '15px ' + SR, PAL.K, 'center');
+  texto('o mínimo de energia pelas estradinhas.', 340, 242, '15px ' + SR, PAL.K, 'center');
+  texto('TAB: PASSO A PASSO   ESPAÇO: PRÓXIMO PASSO', 340, 272, '11px ' + SK, PAL.S, 'center');
+  texto('R: NOVO MAPA   M: SOM   C: CORES', 340, 290, '11px ' + SK, PAL.S, 'center');
+  caixa(210, 310, 260, 34, PAL.A); texto('CLIQUE PARA COMEÇAR', 340, 328, '12px ' + SK, PAL.K, 'center');
+  texto('MAPA #' + M.seed, 340, 364, '11px ' + SK, PAL.S, 'center');
+}
+function desenhar(agora) {
+  ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 680, 420);
+  ctx.drawImage(bg, 0, 0, 680, 420);
+  if (modo === 'desafio') linhasDesafio(); else linhasPasso();
+  M.pts.forEach(([x, y], i) => ctx.drawImage(sp(M.spr[i] || (Math.floor(agora / 300) % 2 ? 'BOWL' : 'BOWL2'), 3), x - 24, y - 24, 48, 48));
+  if (modo === 'desafio') etiquetasDesafio(agora); else etiquetasPasso(agora);
+  const ap = desenharGato(agora);
+  desenharTopo(agora);
+  desenharPainel(ap);
+  if (!iniciado) desenharAbertura(agora);
+}
+
+/* =====================================================================
+   SOM (Web Audio: ondas quadradas e triangulares, como nos consoles 8 bits)
+   Trilha original composta para o jogo.
+   ===================================================================== */
+const E8 = 60 / 140 / 2;
+const MEL = [76,79,81,79,76,74,72,74, 76,-1,79,-1,76,74,72,-1, 69,72,74,72,69,67,69,72, 74,-1,76,-1,74,-1,-1,-1,
+             76,79,81,79,76,74,72,74, 76,-1,79,-1,81,79,76,-1, 74,76,74,72,69,72,74,76, 72,-1,-1,-1,-1,-1,0,0];
+const BAIXO = [48, 48, 45, 43, 48, 45, 41, 48];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function nota(c, tipo, m, t, d, v) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.value = mtof(m);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01);
+  g.gain.setValueAtTime(v, Math.max(t + 0.011, t + d - 0.04)); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+}
+function chimbal(c, t, v) {
+  const b = c.createBuffer(1, Math.floor(c.sampleRate * 0.04), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = v; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+}
+function agendarTrilha(c, t0) {
+  for (let i = 0; i < 64; i++) { const m = MEL[i]; if (m > 0) { let n = 1; while (i + n < 64 && MEL[i + n] === -1) n++; nota(c, 'square', m, t0 + i * E8, n * E8 * 0.95, 0.035); } }
+  for (let b = 0; b < 8; b++) for (let k = 0; k < 8; k++) { let r = BAIXO[b]; if (b === 6 && k >= 4) r = 43; nota(c, 'triangle', r + [0, 12, 7, 12][k % 4], t0 + (b * 8 + k) * E8, E8 * 0.9, 0.08); }
+  for (let i = 0; i < 64; i++) chimbal(c, t0 + i * E8, i % 2 ? 0.01 : 0.018);
+}
+function ligarAudio() {
+  if (ac) return;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; return; }
+  let t = ac.currentTime + 0.1; const dur = 64 * E8;
+  const laco = () => { if (!ac) return; agendarTrilha(ac, t); t += dur; loopT = setTimeout(laco, Math.max(0, (t - ac.currentTime - 0.5) * 1000)); };
+  laco();
+}
+function desligarAudio() { clearTimeout(loopT); if (ac) { ac.close(); ac = null; } }
+function passo(n) { if (ac) nota(ac, 'triangle', n % 2 ? 50 : 55, ac.currentTime + 0.01, 0.05, 0.12); }
+function miau() {
+  if (!ac) return;
+  const t = ac.currentTime + 0.02, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(820, t + 0.1); o.frequency.exponentialRampToValueAtTime(440, t + 0.45);
+  f.type = 'lowpass'; f.frequency.value = 1800;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.04); g.gain.setValueAtTime(0.07, t + 0.3); g.gain.linearRampToValueAtTime(0.0001, t + 0.46);
+  o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.5);
+}
+function bonk() {
+  if (!ac) return;
+  const t = ac.currentTime + 0.01, o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.15);
+  g.gain.setValueAtTime(0.05, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.2);
+}
+function jingleVitoria() { if (!ac) return; const t = ac.currentTime + 0.05; [72, 76, 79].forEach((m, i) => nota(ac, 'square', m, t + i * 0.08, 0.08, 0.06)); nota(ac, 'square', 84, t + 0.24, 0.45, 0.06); nota(ac, 'triangle', 48, t, 0.7, 0.14); }
+function jingleDerrota() { if (!ac) return; const t = ac.currentTime + 0.05; [67, 66, 65].forEach((m, i) => nota(ac, 'square', m, t + i * 0.2, 0.18, 0.05)); nota(ac, 'square', 64, t + 0.6, 0.7, 0.05); nota(ac, 'triangle', 40, t + 0.6, 0.7, 0.12); }
+
+/* =====================================================================
+   ENTRADA (mouse, toque e teclado) e laço principal
+   ===================================================================== */
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * 680 / r.width, y = (e.clientY - r.top) * 420 / r.height;
+  if (!iniciado) { comecar(); return; }
+  for (const b of botoes()) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.acao(); return; }
+  if (x >= 490 || y < 64) return;
+  if (modo === 'passo') { proximoPasso(); return; }
+  if (walk || st.fim) return;
+  for (let i = 0; i < 8; i++) { const [nx, ny] = M.pts[i]; if (Math.abs(x - nx) < 30 && y - ny > -32 && y - ny < 34) { tentarMover(i); return; } }
+});
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (!iniciado) { if (k === 'enter' || k === ' ') { e.preventDefault(); comecar(); } return; }
+  if (k === 'tab') { e.preventDefault(); alternarModo(); }
+  else if (k === ' ') { e.preventDefault(); if (modo === 'passo') proximoPasso(); }
+  else if (k === 'r') novoMapa();
+  else if (k === 'm') alternarSom();
+  else if (k === 'c') alternarCores();
+});
+window.addEventListener('resize', redimensionar);
+function quadro(agora) {
+  if (walk) {
+    const w = walk, p = Math.min(1, (agora - w.t0) / 1000 * w.vel / w.tot);
+    if (w.para < 1 && p >= w.para) { const pos = posicao(w, agora); walk = null; w.desmaiou(pos); }
+    else if (p >= 1) { walk = null; w.chegou(); }
+    else if (agora - w.ultimoPasso > 170) { w.ultimoPasso = agora; passo(++w.n); }
+  }
+  desenhar(agora);
+  requestAnimationFrame(quadro);
+}
+const pedido = parseInt(new URLSearchParams(location.search).get('mapa'), 10);
+redimensionar();
+montarMapa(pedido > 0 ? pedido : 1000 + Math.floor(Math.random() * 9000));
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>

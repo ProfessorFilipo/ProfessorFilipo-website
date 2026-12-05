@@ -96,7 +96,7 @@ META = {
     ),
     "ferramentas.html": (
         "Ferramentas Didáticas de Computação | Filipo Novo Mór",
-        "Ferramentas interativas para ensino de Computação, incluindo lógica proposicional, tabelas em C e simulação de substituição de páginas.",
+        "Ferramentas interativas para ensino de Computação, incluindo lógica proposicional, tabelas em C, simulação de substituição de páginas e um jogo sobre o algoritmo de Dijkstra.",
     ),
     "logica-mor.html": (
         "Lógica Mór — Ferramenta Interativa de Lógica Proposicional | Filipo Novo Mór",
@@ -105,6 +105,10 @@ META = {
     "simulador-paginacao.html": (
         "Simulador de Substituição de Páginas: FIFO, LRU, OPT e Clock | Filipo Novo Mór",
         "Simulador didático de substituição de páginas para comparar FIFO, LRU, OPT e Clock passo a passo, com hits, faltas e anomalia de Belady.",
+    ),
+    "help-the-cat.html": (
+        "Help the Cat — Jogo do Algoritmo de Dijkstra | Filipo Novo Mór",
+        "Jogo didático em pixel art sobre o algoritmo de Dijkstra: ajude o gatinho a chegar à comida pelo caminho mínimo e acompanhe o algoritmo passo a passo.",
     ),
     "editor-tabelas-c.html": (
         "Editor de Tabelas em C | Filipo Novo Mór",
@@ -149,6 +153,7 @@ DISPLAY_NAMES = {
     "logica-mor.html": "Lógica Mór",
     "simulador-paginacao.html": "Simulador de substituição de páginas",
     "editor-tabelas-c.html": "Editor de tabelas C",
+    "help-the-cat.html": "Help the Cat",
     "contato.html": "Contato",
 }
 
@@ -156,7 +161,7 @@ TEACHING_CHILDREN = set(DISCIPLINE_PAGES) | {
     "praticas-engenharia-software.html", "fundamentos-computacao.html",
     "projeto-integrador-inovacao.html", "projeto-integrador-ads.html",
 }
-TOOLS_CHILDREN = {"logica-mor.html", "simulador-paginacao.html", "editor-tabelas-c.html"}
+TOOLS_CHILDREN = {"logica-mor.html", "simulador-paginacao.html", "editor-tabelas-c.html", "help-the-cat.html"}
 
 # Pages that should exist in search indexes and in sitemap.xml.
 # 404 and the student auto-evaluation workflow are intentionally excluded.
@@ -168,7 +173,7 @@ SITEMAP_PAGES = [
     "sistemas-operacionais.html", "gestao-projetos.html", "estruturas-dados.html",
     "fundamentos-computacao.html", "projeto-integrador-inovacao.html",
     "projeto-integrador-ads.html", "ferramentas.html", "logica-mor.html",
-    "simulador-paginacao.html", "editor-tabelas-c.html", "contato.html",
+    "simulador-paginacao.html", "editor-tabelas-c.html", "help-the-cat.html", "contato.html",
 ]
 
 

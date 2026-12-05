@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-10-06",
+  "updated": "2026-12-05",
   "disciplines": {
     "logica": {
       "name": "Lógica para Computação",
@@ -250,7 +250,25 @@
     "estruturas-dados": {
       "name": "Estruturas de Dados",
       "institution": "UniLasalle",
-      "permanent_resources": [],
+      "permanent_resources": [
+        {
+          "id": "ed-help-the-cat",
+          "type": "ferramenta",
+          "title": "Help the Cat — jogo do algoritmo de Dijkstra",
+          "description": "Ajude o gatinho a chegar à comida pelo caminho mínimo. Inclui o modo passo a passo do Dijkstra, com a tabela de distâncias e anteriores.",
+          "format": "web",
+          "updated": "2026",
+          "url": "/help-the-cat",
+          "download": false,
+          "status": "published",
+          "related": [
+            {
+              "label": "Código em Python (dijkstra.py)",
+              "url": "assets/materiais/estruturas-dados/dijkstra.py"
+            }
+          ]
+        }
+      ],
       "semesters": [
         {
           "id": "2026-2",
