@@ -34,6 +34,17 @@ As fontes Silkscreen e Source Serif 4 vêm do Google Fonts.
 - "Você está indo bem!" aparece quando custo até aqui + menor distância restante = custo ótimo.
 - No fim, a rota ótima aparece tracejada em laranja e o caminho do gatinho em azul.
 
+## Comemoração, sons e trilhas
+
+- **Caminho perfeito** (só no modo desafio, quando o custo final é igual ao ótimo, mesmo por outra rota empatada):
+  cerca de 4 s com o gatinho pulando e soltando corações vermelhos, 8 foguetes, a faixa "CAMINHO PERFEITO!",
+  fanfarra, torcida sintetizada e um miado. A música de fundo pausa e volta ao final.
+- **Vitória por rota mais longa:** só o jingle curto de vitória, sem festa.
+- **Gatinho sem energia:** jingle de derrota, "Zzz" sobre o gatinho e, depois de ~1,5 s, a trilha triste
+  (lá menor, mais lenta, com vibrato) em loop até TENTAR DE NOVO, NOVO MAPA ou troca de modo.
+- Todo o som é sintetizado com Web Audio (sem arquivos de áudio) e respeita o botão SOM / tecla M.
+- O vermelho dos corações (`#D8343B`) é a única cor fora da paleta do manual de identidade visual.
+
 ## Manutenção
 
 - Depois de mudar título ou descrição, rode `python scripts/generate-seo.py` e `python scripts/validate-seo.py`.

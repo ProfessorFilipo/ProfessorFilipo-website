@@ -48,7 +48,8 @@
    ===================================================================== */
 
 /* ---------- Paleta do manual de identidade visual ---------- */
-const PAL = { K:'#10181C', P:'#F1F4EF', p:'#E7ECE3', T:'#2E8B79', D:'#1C5C4F', A:'#E8871E', R:'#3B4FE0', S:'#8A8677' };
+const PAL = { K:'#10181C', P:'#F1F4EF', p:'#E7ECE3', T:'#2E8B79', D:'#1C5C4F', A:'#E8871E', R:'#3B4FE0', S:'#8A8677',
+              V:'#D8343B' /* vermelho: usado só nos corações da comemoração */ };
 const THEMES = {
   teal:  { base:'#2E8B79', tuft:'#1C5C4F', dirt:'#E7ECE3' },   /* cores do manual   */
   campo: { base:'#8FBF7A', tuft:'#6FA35E', dirt:'#E7DDC3' }    /* verde de fazenda  */
@@ -74,16 +75,18 @@ S.OVELHA=["................","................","................","............
 S.GALINHA=["................","................","................","................","................","..........KAK...",".........KPPK...",".........KPKPKK.",".........KPPPAAK","..K......KPPKKK.",".KPK....KPPPK...",".KPPKKKKPPPPK...","..KPPPPPPPPK....","...KPPPPPPK.....","....KKAKAK......","......A.A......."];
 S.FLORES=["................","................","...R............","..RPR...........","...R.......A....","...D......APA...","...D.......A....","...........D....","...........D....","................","......P.........",".....PAP........","......P.........","......D.........","................","................"];
 S.ARBUSTO=["................","................","................","................","................","................","....KKKKKK......","...KDDDDDDK.....","..KDDTDDDDDKKK..","..KDDDDDTDDDDDK.",".KDDTDDDDDDTDDK.",".KDDDDDDDDDDDDK.","..KKKKKKKKKKKK..","................","................","................"];
+S.CORACAO=[".KK.KK.","KVVKVVK","KVPVVVK",".KVVVK.","..KVK..","...K..."];
+S.ESTRELA=["..P..","..P..","PPAPP","..P..","..P.."];
 
 const spriteCache = {};
 function sp(nome, k, espelhar) {
   const key = nome + k + (espelhar ? 'f' : '');
   if (spriteCache[key]) return spriteCache[key];
-  const s = S[nome], c = document.createElement('canvas');
-  c.width = 16 * k; c.height = 16 * k;
+  const s = S[nome], alt = s.length, larg = s[0].length, c = document.createElement('canvas');
+  c.width = larg * k; c.height = alt * k;
   const x = c.getContext('2d');
-  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
-    const ch = s[j][espelhar ? 15 - i : i];
+  for (let j = 0; j < alt; j++) for (let i = 0; i < larg; i++) {
+    const ch = s[j][espelhar ? larg - 1 - i : i];
     if (ch === '.') continue;
     x.fillStyle = PAL[ch]; x.fillRect(i * k, j * k, k, k);
   }
@@ -191,7 +194,7 @@ const guarda = {
 };
 let K = 2, M = null, modo = 'desafio', iniciado = false, st = null, ps = null, walk = null;
 let tema = guarda.get('tema', 'teal'); if (!THEMES[tema]) tema = 'teal';
-let som = guarda.get('som', '1') === '1', ac = null, loopT = null;
+let som = guarda.get('som', '1') === '1', ac = null, trilha = null, ultimoQuadro = 0;
 const VEL = 110;                       /* velocidade do gatinho (pixels por segundo) */
 const LEGENDA = ' Laranja: rota ótima · azul: caminho do gatinho.';
 
@@ -292,10 +295,11 @@ function opcoes(cur) {
 }
 function reiniciarDesafio() {
   const max = M.best + 3;                  /* energia = custo da rota ótima + folga de 3 */
-  st = { cur: M.start, path: [M.start], custo: 0, energia: max, max, fim: null, desviou: false, desmaio: null, tom: 'ok',
+  st = { cur: M.start, path: [M.start], custo: 0, energia: max, max, fim: null, desviou: false, desmaio: null, festa: null, tom: 'ok',
          titulo: 'AJUDE O GATINHO A CHEGAR À COMIDA!', texto: '' };
   st.texto = 'Ele está com fome e a energia é limitada: ' + opcoes(st.cur);
   if (modo === 'desafio') walk = null;
+  sincronizarTrilha();
 }
 function tentarMover(v) {
   if (v === st.cur) return;
@@ -308,24 +312,80 @@ function tentarMover(v) {
 function chegarDesafio(a, v, w, e0) {
   st.cur = v; st.path.push(v); st.custo += w; st.energia = e0 - w;
   if (v === M.food) {
-    st.fim = 'venceu'; jingleVitoria();
-    if (st.custo === M.best) { st.tom = 'ok'; st.titulo = 'MIAU! ROTA MAIS CURTA ENCONTRADA.'; st.texto = 'O gatinho comeu gastando ' + st.custo + ', exatamente o mínimo possível. Que tal outro mapa?'; }
-    else { st.tom = 'neutro'; st.titulo = 'O GATINHO COMEU, MAS DEU UMA VOLTA.'; st.texto = 'Seu caminho custou ' + st.custo + ' e o melhor custava ' + M.best + '.' + LEGENDA; }
+    st.fim = 'venceu';
+    if (st.custo === M.best) { comecarFesta(); st.tom = 'ok'; st.titulo = 'MIAU! ROTA MAIS CURTA ENCONTRADA.'; st.texto = 'O gatinho comeu gastando ' + st.custo + ', exatamente o mínimo possível. Que tal outro mapa?'; }
+    else { jingleVitoria(); st.tom = 'neutro'; st.titulo = 'O GATINHO COMEU, MAS DEU UMA VOLTA.'; st.texto = 'Seu caminho custou ' + st.custo + ' e o melhor custava ' + M.best + '.' + LEGENDA; }
     return;
   }
   miau();
   if (st.energia < M.dPara[v]) {             /* não há mais energia para nenhuma rota até a comida */
-    st.fim = 'perdeu'; jingleDerrota(); st.tom = 'alerta'; st.titulo = 'O GATINHO FICOU SEM ENERGIA.';
+    st.fim = 'perdeu'; tristeza(); st.tom = 'alerta'; st.titulo = 'O GATINHO FICOU SEM ENERGIA.';
     st.texto = 'Com ' + st.energia + ' de energia não dá mais para chegar à comida.' + LEGENDA; return;
   }
   if (st.custo + M.dPara[v] === M.best) { st.tom = 'ok'; st.titulo = 'VOCÊ ESTÁ INDO BEM!'; st.texto = 'Agora ' + opcoes(v); }
   else if (!st.desviou) { st.desviou = true; st.tom = 'alerta'; st.titulo = 'TEM CERTEZA DE QUE ESTÁ FAZENDO AS ESCOLHAS CERTAS?'; st.texto = 'Não queremos que o gatinho morra de fome! ' + maiusc(opcoes(v)); }
   else { st.tom = 'alerta'; st.titulo = 'CUIDADO COM A ENERGIA!'; st.texto = 'Ainda dá para chegar à comida. ' + maiusc(opcoes(v)); }
 }
+function tristeza() {                    /* jingle de derrota e, logo depois, a trilha triste */
+  pararTrilha(); jingleDerrota();
+  const partida = st; setTimeout(() => { if (st === partida) sincronizarTrilha(); }, 1600);
+}
 function desmaiarDesafio(a, v, w, e0, pos) {
-  st.desmaio = { x: pos.x, y: pos.y, a }; st.energia = 0; st.fim = 'perdeu'; jingleDerrota();
+  st.desmaio = { x: pos.x, y: pos.y, a }; st.energia = 0; st.fim = 'perdeu'; tristeza();
   st.tom = 'alerta'; st.titulo = 'O GATINHO FICOU SEM ENERGIA NO CAMINHO.';
   st.texto = 'A estradinha até ' + L(v) + ' custava ' + w + ' e só restavam ' + e0 + '.' + LEGENDA;
+}
+
+/* ---------- Comemoração do caminho perfeito (só no modo desafio) ---------- */
+const PLANO_FOGOS = [0.15, 0.55, 0.95, 1.35, 1.8, 2.2, 2.7, 3.2];        /* segundos em que cada foguete sobe */
+const CORES_FOGOS = [[PAL.A, PAL.P], [PAL.R, PAL.P], [PAL.P, PAL.A], [PAL.A, PAL.R]];
+const alturaFoguete = r => { const p = Math.min(1, r.t / r.dur); return 420 - (420 - r.topo) * (1 - Math.pow(1 - p, 2)); };
+function comecarFesta() {
+  pararTrilha();                         /* a música de fundo pausa durante a festa */
+  st.festa = { t0: performance.now(), foguetes: [], parts: [], coracoes: [], prox: 0, fase: 0, fim: false };
+  if (ac) { const t = ac.currentTime + 0.05; fanfarra(ac, t); torcida(ac, t + 1.0, 2.8); miauFeliz(ac, t + 3.9); }
+}
+function atualizarFesta(f, agora, dt) {
+  const t = (agora - f.t0) / 1000;
+  while (f.prox < PLANO_FOGOS.length && t >= PLANO_FOGOS[f.prox]) {
+    f.foguetes.push({ x: 40 + Math.random() * 410, topo: 100 + Math.random() * 140, t: 0, dur: 0.7, cor: CORES_FOGOS[f.prox % CORES_FOGOS.length] });
+    if (ac) assobio(ac, ac.currentTime, 0.65);
+    f.prox++;
+  }
+  f.foguetes = f.foguetes.filter(r => {
+    r.t += dt;
+    if (r.t >= r.dur) {
+      for (let i = 0; i < 56; i++) {
+        const a = Math.PI * 2 * i / 56 + Math.random() * 0.2, v = 70 + Math.random() * 110;
+        f.parts.push({ x: r.x, y: r.topo, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1.1 + Math.random() * 0.5, idade: 0, cor: Math.random() < 0.75 ? r.cor[0] : r.cor[1] });
+      }
+      if (ac) estouro(ac, ac.currentTime);
+      return false;
+    }
+    if (Math.random() < 0.6) f.parts.push({ x: r.x, y: alturaFoguete(r) + 6, vx: (Math.random() - 0.5) * 10, vy: 20, vida: 0.35, idade: 0, cor: PAL.A });
+    return true;
+  });
+  f.parts = f.parts.filter(q => { q.idade += dt; q.vy += 90 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.985; return q.idade <= q.vida; });
+  f.coracoes = f.coracoes.filter(c => (c.idade += dt) <= 1.3);
+  if (!f.fim && t > 4.6) { f.fim = true; sincronizarTrilha(); }      /* a música de fundo volta */
+}
+function desenharFesta(f, agora) {
+  const t = (agora - f.t0) / 1000;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 64, 490, 356); ctx.clip();
+  f.foguetes.forEach(r => { const y = Math.round(alturaFoguete(r)); ctx.fillStyle = PAL.P; ctx.fillRect(Math.round(r.x) - 1, y - 2, 3, 5); ctx.fillStyle = PAL.A; ctx.fillRect(Math.round(r.x) - 1, y + 4, 3, 3); });
+  f.parts.forEach(q => { if (q.idade / q.vida < 0.65 || Math.floor(agora / 60) % 2) { ctx.fillStyle = q.cor; ctx.fillRect(Math.round(q.x) - 2, Math.round(q.y) - 2, 4, 4); } });
+  f.coracoes.forEach(c => { if (c.idade < 0.9 || Math.floor(agora / 80) % 2) ctx.drawImage(sp('CORACAO', 2), Math.round(c.x - 7 + Math.sin(c.idade * 6) * 5), Math.round(c.y - c.idade * 34), 14, 12); });
+  if (t > 0.35) {
+    const x = Math.min(1, (t - 0.35) / 0.45), c1 = 1.70158, s = Math.min(1, 1 + (c1 + 1) * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2));
+    ctx.translate(245, 132); ctx.scale(s, s);
+    ctx.fillStyle = PAL.K; ctx.fillRect(-205, -34, 410, 68); ctx.fillStyle = PAL.P; ctx.fillRect(-202, -31, 404, 62);
+    ctx.fillStyle = PAL.A; ctx.fillRect(-202, -31, 404, 6); ctx.fillRect(-202, 25, 404, 6);
+    texto('CAMINHO PERFEITO!', 0, -4, 'bold 24px ' + SK, PAL.K, 'center');
+    texto('O gatinho chegou à comida pelo caminho mais curto!', 0, 16, '11px ' + SK, PAL.D, 'center');
+    const pisca = Math.floor(agora / 250) % 2;
+    ctx.drawImage(sp('ESTRELA', 3), -229, pisca ? -26 : 10, 15, 15); ctx.drawImage(sp('ESTRELA', 3), 214, pisca ? 10 : -26, 15, 15);
+  }
+  ctx.restore();
 }
 
 /* =====================================================================
@@ -396,7 +456,7 @@ function proximoPasso() {
 }
 
 /* ---------- Controles ---------- */
-function alternarModo() { modo = modo === 'desafio' ? 'passo' : 'desafio'; walk = null; if (modo === 'passo') reiniciarPasso(); else reiniciarDesafio(); }
+function alternarModo() { modo = modo === 'desafio' ? 'passo' : 'desafio'; walk = null; if (modo === 'passo') reiniciarPasso(); else reiniciarDesafio(); sincronizarTrilha(); }
 function alternarCores() { tema = tema === 'teal' ? 'campo' : 'teal'; guarda.set('tema', tema); desenharFundo(); }
 function alternarSom() { som = !som; guarda.set('som', som ? '1' : '0'); if (iniciado) { if (som) ligarAudio(); else desligarAudio(); } }
 function comecar() { iniciado = true; if (som) ligarAudio(); }
@@ -481,15 +541,34 @@ function etiquetasPasso(agora) {
 }
 function desenharGato(agora) {
   const R = modo === 'passo' ? ps : st, ap = walk ? posicao(walk, agora) : null;
-  let cx, cy, nome, esp = false;
+  let cx, cy, nome, esp = false, sx = 1, sy = 1, pulo = 0;
   if (ap) { cx = ap.x; cy = ap.y - (Math.floor(agora / 130) % 2); esp = ap.dx < 0; nome = Math.floor(agora / 130) % 2 ? 'WA' : 'WB'; }
+  else if (modo === 'desafio' && st.festa) {          /* pulinhos de alegria, com corações */
+    [cx, cy] = pousoDe(st.cur); nome = 'CATH';
+    const t = (agora - st.festa.t0) / 1000;
+    if (t < 3.0) {
+      const ph = (t % 0.6) / 0.6; pulo = Math.sin(ph * Math.PI) * 22;
+      if (ph < 0.1 || ph > 0.92) { sx = 1.12; sy = 0.86; } else { sx = 0.94; sy = 1.08; }
+      if (st.festa.fase < 0.5 && ph >= 0.5) st.festa.coracoes.push({ x: cx + Math.random() * 14 - 7, y: cy - 58, idade: 0 });
+      st.festa.fase = ph;
+    }
+  }
   else if (modo === 'desafio' && st.desmaio) { cx = st.desmaio.x; cy = st.desmaio.y; nome = 'CATB'; }
   else {
     [cx, cy] = pousoDe(R.cur);
     const feliz = modo === 'passo' ? ps.comeu : st.fim === 'venceu';
     nome = feliz ? 'CATH' : (modo === 'desafio' && st.fim === 'perdeu') ? 'CATB' : (Math.floor(agora / 150) % 24 === 0 ? 'CATB' : 'CAT');
   }
-  ctx.drawImage(sp(nome, 2, esp), Math.round(cx - 16), Math.round(cy - 28), 32, 32);
+  const lw = 32 * sx, lh = 32 * sy;
+  ctx.drawImage(sp(nome, 2, esp), Math.round(cx - lw / 2), Math.round(cy + 4 - lh - pulo), Math.round(lw), Math.round(lh));
+  if (modo === 'desafio' && st.fim === 'perdeu' && !ap) {          /* Zzz do gatinho desmaiado */
+    const z = Math.floor(agora / 500) % 3, lado = cx > 440 ? -1 : 1;
+    ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = PAL.K; ctx.fillStyle = PAL.P; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i <= z; i++) {
+      const zx = cx + lado * (17 + i * 10), zy = cy - 30 - i * 12;
+      ctx.font = (11 + i * 4) + 'px ' + SK; ctx.strokeText('Z', zx, zy); ctx.fillText('Z', zx, zy);
+    }
+  }
   return ap;
 }
 function desenharTopo(agora) {
@@ -556,6 +635,7 @@ function desenhar(agora) {
   M.pts.forEach(([x, y], i) => ctx.drawImage(sp(M.spr[i] || (Math.floor(agora / 300) % 2 ? 'BOWL' : 'BOWL2'), 3), x - 24, y - 24, 48, 48));
   if (modo === 'desafio') etiquetasDesafio(agora); else etiquetasPasso(agora);
   const ap = desenharGato(agora);
+  if (modo === 'desafio' && st.festa) desenharFesta(st.festa, agora);
   desenharTopo(agora);
   desenharPainel(ap);
   if (!iniciado) desenharAbertura(agora);
@@ -570,31 +650,123 @@ const MEL = [76,79,81,79,76,74,72,74, 76,-1,79,-1,76,74,72,-1, 69,72,74,72,69,67
              76,79,81,79,76,74,72,74, 76,-1,79,-1,81,79,76,-1, 74,76,74,72,69,72,74,76, 72,-1,-1,-1,-1,-1,0,0];
 const BAIXO = [48, 48, 45, 43, 48, 45, 41, 48];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-function nota(c, tipo, m, t, d, v) {
+function nota(c, tipo, m, t, d, v, destino) {
   const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.value = mtof(m);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01);
   g.gain.setValueAtTime(v, Math.max(t + 0.011, t + d - 0.04)); g.gain.linearRampToValueAtTime(0.0001, t + d);
-  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+  o.connect(g); g.connect(destino || c.destination); o.start(t); o.stop(t + d + 0.05);
 }
-function chimbal(c, t, v) {
+function chimbal(c, t, v, destino) {
   const b = c.createBuffer(1, Math.floor(c.sampleRate * 0.04), c.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
   const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-  s.buffer = b; f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = v; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  s.buffer = b; f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = v; s.connect(f); f.connect(g); g.connect(destino || c.destination); s.start(t);
 }
-function agendarTrilha(c, t0) {
-  for (let i = 0; i < 64; i++) { const m = MEL[i]; if (m > 0) { let n = 1; while (i + n < 64 && MEL[i + n] === -1) n++; nota(c, 'square', m, t0 + i * E8, n * E8 * 0.95, 0.035); } }
-  for (let b = 0; b < 8; b++) for (let k = 0; k < 8; k++) { let r = BAIXO[b]; if (b === 6 && k >= 4) r = 43; nota(c, 'triangle', r + [0, 12, 7, 12][k % 4], t0 + (b * 8 + k) * E8, E8 * 0.9, 0.08); }
-  for (let i = 0; i < 64; i++) chimbal(c, t0 + i * E8, i % 2 ? 0.01 : 0.018);
+function agendarTrilha(c, t0, destino) {
+  for (let i = 0; i < 64; i++) { const m = MEL[i]; if (m > 0) { let n = 1; while (i + n < 64 && MEL[i + n] === -1) n++; nota(c, 'square', m, t0 + i * E8, n * E8 * 0.95, 0.035, destino); } }
+  for (let b = 0; b < 8; b++) for (let k = 0; k < 8; k++) { let r = BAIXO[b]; if (b === 6 && k >= 4) r = 43; nota(c, 'triangle', r + [0, 12, 7, 12][k % 4], t0 + (b * 8 + k) * E8, E8 * 0.9, 0.08, destino); }
+  for (let i = 0; i < 64; i++) chimbal(c, t0 + i * E8, i % 2 ? 0.01 : 0.018, destino);
+}
+/* Trilha triste (lá menor, mais lenta e com vibrato), tocada quando o gatinho fica sem energia. */
+const E8T = 60 / 72 / 2;
+const TRISTE = [69,-1,72,71,69,-1,64,-1, 65,-1,64,62,60,-1,-1,-1, 62,-1,65,64,62,-1,59,-1, 60,59,57,-1,-1,-1,-1,0];
+const BAIXO_TRISTE = [45, 40, 41, 48, 38, 41, 40, 45];
+function notaVibrato(c, m, t, d, v, destino) {
+  const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+  o.type = 'triangle'; o.frequency.value = mtof(m); lfo.frequency.value = 5; lg.gain.value = 14;
+  lfo.connect(lg); lg.connect(o.detune);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04);
+  g.gain.setValueAtTime(v, Math.max(t + 0.05, t + d - 0.12)); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(destino); o.start(t); lfo.start(t); o.stop(t + d + 0.05); lfo.stop(t + d + 0.05);
+}
+function agendarTriste(c, t0, destino) {
+  for (let i = 0; i < 32; i++) {
+    const m = TRISTE[i]; if (m <= 0) continue;
+    let n = 1; while (i + n < 32 && TRISTE[i + n] === -1) n++;
+    notaVibrato(c, m, t0 + i * E8T, n * E8T * 0.95, 0.12, destino);
+    nota(c, 'square', m - 12, t0 + i * E8T, n * E8T * 0.95, 0.012, destino);
+  }
+  for (let b = 0; b < 8; b++) nota(c, 'triangle', BAIXO_TRISTE[b], t0 + b * 4 * E8T, 4 * E8T * 0.95, 0.07, destino);
+}
+/* Gerência das trilhas: 'normal', 'triste' ou nenhuma (durante a comemoração). */
+function trilhaDesejada() {
+  if (modo === 'desafio' && st && st.fim === 'perdeu') return 'triste';
+  if (modo === 'desafio' && st && st.festa && !st.festa.fim) return null;
+  return 'normal';
+}
+function iniciarTrilha(tipo) {
+  pararTrilha();
+  if (!ac || !tipo) return;
+  const g = ac.createGain(); g.connect(ac.destination);
+  const sessao = { tipo, g, timer: null }, dur = tipo === 'triste' ? 32 * E8T : 64 * E8;
+  let t = ac.currentTime + 0.1;
+  const laco = () => {
+    if (trilha !== sessao || !ac) return;
+    (tipo === 'triste' ? agendarTriste : agendarTrilha)(ac, t, g); t += dur;
+    sessao.timer = setTimeout(laco, Math.max(0, (t - ac.currentTime - 0.5) * 1000));
+  };
+  trilha = sessao; laco();
+}
+function pararTrilha() {
+  if (!trilha) return;
+  const { g, timer } = trilha; trilha = null; clearTimeout(timer);
+  if (ac) { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(1, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.15); }
+  setTimeout(() => { try { g.disconnect(); } catch (e) { /* já desconectado */ } }, 400);
+}
+function sincronizarTrilha() {
+  if (!ac) return;
+  const quer = trilhaDesejada();
+  if (!quer) { pararTrilha(); return; }
+  if (!trilha || trilha.tipo !== quer) iniciarTrilha(quer);
 }
 function ligarAudio() {
-  if (ac) return;
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; return; }
-  let t = ac.currentTime + 0.1; const dur = 64 * E8;
-  const laco = () => { if (!ac) return; agendarTrilha(ac, t); t += dur; loopT = setTimeout(laco, Math.max(0, (t - ac.currentTime - 0.5) * 1000)); };
-  laco();
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; return; } }
+  sincronizarTrilha();
 }
-function desligarAudio() { clearTimeout(loopT); if (ac) { ac.close(); ac = null; } }
+function desligarAudio() { pararTrilha(); if (ac) { ac.close(); ac = null; } }
+/* Efeitos da comemoração */
+function fanfarra(c, t) {
+  [[72, 0, .12], [76, .12, .12], [79, .24, .12], [84, .36, .36], [79, .72, .12], [84, .84, .7]].forEach(([m, a, d]) => { nota(c, 'square', m, t + a, d, 0.05); nota(c, 'square', m - 12, t + a, d, 0.02); });
+  nota(c, 'triangle', 48, t, 0.36, 0.14); nota(c, 'triangle', 43, t + 0.36, 0.36, 0.14); nota(c, 'triangle', 48, t + 0.72, 0.8, 0.14);
+}
+function assobio(c, t, d) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = 'square';
+  o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(1500, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.015, t + 0.05); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+}
+function estouro(c, t) {
+  const n = Math.floor(c.sampleRate * 0.9), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+  for (let k = 0; k < 14; k++) { const s0 = Math.floor(c.sampleRate * (0.25 + Math.random() * 0.5)), L = Math.floor(c.sampleRate * 0.006); for (let i = 0; i < L && s0 + i < n; i++) d[s0 + i] += (Math.random() * 2 - 1) * 0.5 * (1 - i / L); }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(250, t + 0.7); g.gain.value = 0.3;
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+}
+function torcida(c, t, dur) {           /* aplausos (muitos estalos curtos) e um "êêê" de vozes */
+  const sr = c.sampleRate, n = Math.floor(sr * dur), b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
+  for (let k = 0; k < dur * 450; k++) {
+    const pos = Math.random() * dur, env = Math.sin(Math.PI * pos / dur); if (Math.random() > env) continue;
+    const s0 = Math.floor(pos * sr), L = Math.floor(sr * (0.004 + Math.random() * 0.01)), a = 0.4 + Math.random() * 0.6;
+    for (let i = 0; i < L && s0 + i < n; i++) d[s0 + i] += (Math.random() * 2 - 1) * a * (1 - i / L);
+  }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.6; g.gain.value = 0.22; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  [0, 1, 2, 3, 4].forEach(i => {
+    const o = c.createOscillator(), lp = c.createBiquadFilter(), gg = c.createGain(), f0 = 200 + i * 41, a = t + 0.04 * i;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, a); o.frequency.linearRampToValueAtTime(f0 * 1.6, a + 0.35); o.frequency.linearRampToValueAtTime(f0 * 1.45, a + 1.5);
+    lp.type = 'lowpass'; lp.frequency.value = 1300;
+    gg.gain.setValueAtTime(0.0001, a); gg.gain.linearRampToValueAtTime(0.02, a + 0.25); gg.gain.setValueAtTime(0.02, a + 1.1); gg.gain.linearRampToValueAtTime(0.0001, a + 1.7);
+    o.connect(lp); lp.connect(gg); gg.connect(c.destination); o.start(a); o.stop(a + 1.8);
+  });
+}
+function miauFeliz(c, t) {
+  const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'square';
+  o.frequency.setValueAtTime(560, t); o.frequency.linearRampToValueAtTime(900, t + 0.12); o.frequency.exponentialRampToValueAtTime(480, t + 0.5);
+  f.type = 'lowpass'; f.frequency.value = 1800;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.04); g.gain.setValueAtTime(0.07, t + 0.35); g.gain.linearRampToValueAtTime(0.0001, t + 0.52);
+  o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.55);
+}
 function passo(n) { if (ac) nota(ac, 'triangle', n % 2 ? 50 : 55, ac.currentTime + 0.01, 0.05, 0.12); }
 function miau() {
   if (!ac) return;
@@ -636,6 +808,8 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('resize', redimensionar);
 function quadro(agora) {
+  const dt = Math.min(0.05, (agora - (ultimoQuadro || agora)) / 1000); ultimoQuadro = agora;
+  if (st && st.festa) atualizarFesta(st.festa, agora, dt);
   if (walk) {
     const w = walk, p = Math.min(1, (agora - w.t0) / 1000 * w.vel / w.tot);
     if (w.para < 1 && p >= w.para) { const pos = posicao(w, agora); walk = null; w.desmaiou(pos); }
